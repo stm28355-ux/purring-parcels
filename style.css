@@ -107,3 +107,7 @@ small { font-size: max(11px, .84em); }
 }
 
 .slipform h3 .hint { margin-left: calc(var(--u) * 1); font: 500 max(11px, calc(var(--u) * 1.2))/1 var(--body, inherit); color: #6b5a50; }
+.gs .btn, .lcard p, .habit, .none, .tip, .help p { word-break: auto-phrase; text-wrap: pretty; } .gs .btn { text-wrap: balance; }
+.fc small, .hole2 small { text-wrap: balance; line-height: 1.1; }
+@media (min-width: 1000px) { .pics { grid-template-columns: repeat(5, 1fr); } }
+.tag em, .tag b { color: #a8301f; }

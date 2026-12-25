@@ -11,7 +11,7 @@ import { face, fillFaces } from './town.js';
 import { play } from './audio.js';
 import { note } from './playlog.js';
 const $ = document.getElementById('run');
-const ui = { ghost: null, sel: null, hover: null, preview: null, missed: false, queue: null, live: false, deal: false, msg: '', msgT: 0, learnT: 0 };
+const ui = { ghost: null, sel: null, hover: null, preview: null, missed: false, queue: null, live: false, deal: false, msg: '', msgT: 0, learnT: 0, showT: 0 };
 export { ui };
 let m = null, hooks = {}; // hooks.set(m) 保存・hooks.over() 終わり・hooks.learn(k)
 const kn = (k) => M.known(m, k);
@@ -52,6 +52,7 @@ function hoverAt(x, y) {
   if (ui.ghost) V.setHover(ui.ghost); else if (!cell || V.busy() || s.boxes.length || p.cat !== null) V.setHover(null); else V.setHover(cell, canPlace(s, ...cell)); cross();
 }
 function tap(x, y) {
+  const lc = $.querySelector('.learn'); if (!lc.hidden) { lc.hidden = true; return; }
   if (!$.querySelector('.mid').hidden) { closeAsk(); return; } const p = V.pick(x, y, canBox()); if (!p) return; const s = m.run; if (s.over || V.busy()) return; const cell = p.cell;
   // 猫を押す＝記録。空いたマスを押す＝箱
   const here = p.cat !== null ? s.cats.find((c) => c.id === p.cat) : cell && s.cats.find((c) => c.x === cell[0] && c.y === cell[1]);
@@ -137,9 +138,9 @@ function landed() {
   el.innerHTML = `<div class="gcard deal"><h2>とどいた！</h2><p><b>${mofu(best(m.run).w)}</b></p><div class="gs two"><button class="btn main" data-act="bring">届けて帰る</button><button class="btn" data-act="unask">もっと詰める</button></div>${nx ? `<small>次にほしがる箱 ${mofu(nx.w)}</small>` : ''}</div>`; el.hidden = false; quitTag();
 }
 function learn(list, plus = '') {
-  const el = $.querySelector('.learn'); const k = list[0]; el.innerHTML = `<div class="lcard">${face(k)}<div class="st">見抜いた！</div><h2>${CATS[k].name}</h2><p>${CATS[k].habit}</p>${plus ? `<strong>${plus}</strong>` : ''}${list.length > 1 ? `<small>ほかに ${list.slice(1).map((q) => `${CATS[q].name}：${CATS[q].habit}`).join('、')}</small>` : ''}</div>`; el.querySelector('.face').dataset.pose = 'sit'; fillFaces(el); el.hidden = false; ui.learnT = 0.45; play('learn'); V.setNushi({ ex: 2, hold: 1.8 });
+  const el = $.querySelector('.learn'); const k = list[0]; el.innerHTML = `<div class="lcard">${face(k)}<div class="st">見抜いた！</div><h2>${CATS[k].name}</h2><p>${CATS[k].habit}</p>${plus ? `<strong>${plus}</strong>` : ''}${list.length > 1 ? `<small>ほかに ${list.slice(1).map((q) => `${CATS[q].name}：${CATS[q].habit}`).join('、')}</small>` : ''}</div>`; el.querySelector('.face').dataset.pose = 'sit'; fillFaces(el); el.hidden = false; ui.learnT = 0.45; ui.showT = 3.2; play('learn'); V.setNushi({ ex: 2, hold: 1.8 });
 }
-export function tick(dt) { if (ui.msgT > 0) { ui.msgT -= dt; if (ui.msgT <= 0) line(); } if (ui.learnT > 0) { ui.learnT -= dt; if (ui.learnT <= 0 && ui.queue !== null && ui.live && !V.busy() && $.querySelector('.mid').hidden) { const q = ui.queue; ui.queue = null; walk(q); } } }
+export function tick(dt) { if (ui.showT > 0) { ui.showT -= dt; if (ui.showT <= 0) $.querySelector('.learn').hidden = true; } if (ui.msgT > 0) { ui.msgT -= dt; if (ui.msgT <= 0) line(); } if (ui.learnT > 0) { ui.learnT -= dt; if (ui.learnT <= 0 && ui.queue !== null && ui.live && !V.busy() && $.querySelector('.mid').hidden) { const q = ui.queue; ui.queue = null; walk(q); } } }
 export function key(e) {
   if (!ui.live) return false; const K = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3, ' ': -1 }; if (!(e.key in K)) { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { if (ui.deal && !$.querySelector('.mid').hidden) { closeAsk(); hooks.quit(); return true; } if (m.run.boxes.length) { shut(); return true; } } if (/^[123]$/.test(e.key) && !$.querySelector('.mid').hidden) { $.querySelectorAll('.mid [data-act^="say:"]')[+e.key - 1]?.click(); return true; } if (e.key === 'Escape') { if (!$.querySelector('.mid').hidden) { closeAsk(); play('back'); return true; } if (ui.ghost) { place(ui.ghost); return true; } if (ui.sel !== null) { select(null); return true; } } return false; } e.preventDefault(); if (e.repeat && V.busy()) return true; walk(K[e.key]); const b = $.querySelector(`.pad .d${K[e.key] < 0 ? 'w' : K[e.key]}`); b.classList.add('push'); setTimeout(() => b.classList.remove('push'), 120); return true;
 }
