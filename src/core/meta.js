@@ -54,6 +54,10 @@ export function startRun(m, place, team = m.team) {
   return { ...m, run, kind, place, team: t, seen, runs: m.runs + 1, opened: { ...m.opened, [kind]: true, [`p${place}`]: true } };
 }
 
+// 操作の記録に残す1行と、そこから盤を組み立て直す所（tools/replay.mjs）
+export const startNote = (m) => `始める:${m.place}:${m.seed}.${m.runs - 1}:${m.team.join(',')}:${m.kind}`;
+export function fromNote(t) { const [, place, sr, team, kind] = t.split(':'); const [seed, runs] = sr.split('.').map(Number); return boardFor({ seed, runs, goal: kind === 'first' ? 0 : 1, opened: kind === 'second' ? {} : { second: true } }, +place, team ? team.split(',') : []); }
+
 // 1歩。{ m, learned: [この1歩で見抜いた猫] }
 export function step(m, dir, fresh = null) {
   const run = turn(m.run, dir, fresh);

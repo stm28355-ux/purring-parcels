@@ -36,7 +36,7 @@ setDialogFace(({ title, kind }) => `<header><h2>${title}</h2><button class="x" d
 async function toTown() { show('town'); music('town'); nface = await V.nushiShot(M.cleared(m) ? 2 : 0, { w: 380, h: 300 }); redrawTown(); }
 const redrawTown = () => drawTown(m, { nushi: nface, onChange: (o) => { m = { ...m, ...o }; persist(); redrawTown(); } });
 async function startRun(place, team = m.team) {
-  m = M.startRun(m, place, team); m = { ...m, fresh: null }; addCount(rec, 'run'); persist(); note('盤', `始める:${place}:${m.run.seed}:${m.team.join(',')}:${m.kind}`); await enterRun();
+  m = M.startRun(m, place, team); m = { ...m, fresh: null }; addCount(rec, 'run'); persist(); note('盤', M.startNote(m)); await enterRun();
 }
 async function enterRun() { await V.need([...new Set([...m.run.cats.map((c) => c.k), ...m.run.boxes.flatMap((b) => b.cats)])], m.run.place); show('run'); V.setStage(m.run, (k) => M.known(m, k)); for (const b of m.run.boxes) V.addBox(b); Run.startLive(m); music('run', m.run.place); }
 Run.buildRun({

@@ -29,6 +29,7 @@
 | `node tools/career.mjs 16 考える人` | 始めから終わりまで通すボット（9人。人ごとの便の数） |
 | `node tools/dist.mjs 場所 連れの数` | 一番重い箱の分布 |
 | `node tools/bot.mjs --effects` ／ `--mono 記録.json` | 書いてある得の比／単調さの記録 |
+| `node tools/replay.mjs <記録.json>` | 遊んだ人の便を、記録から丸ごと組み立て直す |
 | `npm run check` | 本物の押し方で、始まりから終わりまで通す |
 | `npm run monkey` | でたらめに押して、こわれないか |
 | `npm run shots -- <フォルダ>` | 全部の場面を5つの大きさで撮り、はみ出しを測る |
