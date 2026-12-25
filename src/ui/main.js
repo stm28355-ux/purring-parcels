@@ -50,7 +50,7 @@ async function endRun() {
 }
 // 終わり：大猫が箱に入る
 async function ending() {
-  show('result'); play('end'); const u = await V.nushiShot(2, { w: 1200, h: 620, box: IDS.filter((k) => M.known(m, k)) }); const el = $('result'); document.body.dataset.screen = 'ending';
+  show('result'); play('end'); const tall = innerWidth < innerHeight; const u = await V.nushiShot(2, { w: tall ? 760 : 1200, h: tall ? 860 : 620, tall, box: IDS.filter((k) => M.known(m, k)) }); const el = $('result'); document.body.dataset.screen = 'ending';
   el.innerHTML = `<div class="fin"><img src="${u}" alt="箱に入った大猫と、見抜いた猫たち" draggable="false"><div class="tapebig"><b>大猫、箱に入る</b></div><div class="slipend"><p>出した便 <b>${num(m.endRun || m.runs)}</b></p><p>見抜いた猫 <b>${M.knownList(m).length}/${IDS.length}</b></p><p>一番重い箱 <b>${mofu(rec.max.w ?? 0)}</b></p><p>遊んだ時間 <b>${time(rec.playSec)}</b></p><button class="btn main" data-act="totown">まだまだ箱を出す</button></div></div>`;
 }
 function openSettings() {
