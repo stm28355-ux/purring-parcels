@@ -11,7 +11,7 @@ const M = { x: 1.1, b: 1.15, f: 0.85 };
 const lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const turnTo = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 let R, scene, cam, stage, actors, sun, nushi, W = 1, H = 1, s = null, known = () => false;
-const V = { t: 0, busy: false, speed: 1, shake: 0, mx: 0, my: 0, cats: new Map(), boxes: new Map(), kid: null, ghost: null, fx: [], idle: 0, low: false, onSound: () => {} };
+const V = { t: 0, busy: false, speed: 1, shake: 0, punch: 0, mx: 0, my: 0, cats: new Map(), boxes: new Map(), kid: null, ghost: null, fx: [], idle: 0, low: false, onSound: () => {} };
 export { V };
 const PROP_INK = inkMat(0.014);
 
@@ -144,7 +144,7 @@ export function playTurn(before, after) {
   });
   const boxOf = (id) => V.boxes.get(id);
   function seatAt(ent) { const b = boxOf(ent.box); const q = seat(ent.n - 1, ent.n); return [q.x, q.z, q.y]; }
-  function enter(c, m, ent) { const b = boxOf(ent.box); if (!b) return; if (c.q) { c.g.remove(c.q); c.q = null; } b.cats.push(c); V.cats.delete(m.id); actors.remove(c.g); b.g.add(c.g); c.pose = 'box'; c.rest = 2; c.setEx(4, 0.7); c.faceTo = 0; seatAll(b); b.sizeTo = 1 + Math.min(0.34, (b.cats.length - 1) * 0.055); b.hit(1); V.onSound('in', b.cats.length, m.k); puff(b.g.position, 7); V.onEnter?.(m, ent, b); V.shake = Math.min(0.12, 0.02 + b.cats.length * 0.012); }
+  function enter(c, m, ent) { const b = boxOf(ent.box); if (!b) return; if (c.q) { c.g.remove(c.q); c.q = null; } b.cats.push(c); V.cats.delete(m.id); actors.remove(c.g); b.g.add(c.g); c.pose = 'box'; c.rest = 2; c.setEx(4, 0.7); c.faceTo = 0; seatAll(b); b.sizeTo = 1 + Math.min(0.34, (b.cats.length - 1) * 0.055); b.hit(1); V.onSound('in', b.cats.length, m.k); puff(b.g.position, 7); const n = b.cats.length; if (n > 1) stars(b.g.position, n * 5); V.onEnter?.(m, ent, b); V.shake = Math.min(0.16, 0.02 + n * 0.016); V.punch = Math.min(0.1, (n - 1) * 0.022); }
   // 入らなかった箱は、たたまれて飛んでいく
   if (ev.miss && fresh) { job(0.42, (k, first) => { if (first) { fresh.openTo = 0; V.onSound('miss'); V.onMiss?.(ev.fresh); } fresh.g.scale.set(1 + k * 0.1, Math.max(0.06, 1 - k), 1 + k * 0.1); fresh.g.position.y = k * k * 1.2; fresh.g.position.x += 0.05 * k; fresh.g.rotation.z = k * 0.9; }, () => { actors.remove(fresh.g); V.boxes.delete(before.nextBox); }, total + 0.06); total += 0.3; }
   for (const sl of ev.slides) { const b = boxOf(sl.id); if (!b) continue; const a = at(...sl.from), c = at(...sl.to); job(0.24, (k) => { b.g.position.x = lerp(a[0], c[0], ease(k)); }, null, total); }
@@ -179,7 +179,7 @@ export function update(ms) {
   // 大猫
   const n = nushi; n.t += dt; n.up += (n.upTo - n.up) * Math.min(1, dt * 3.5); const bz = V.dim.cz - V.dim.ch / 2; const kx = kid.g.position.x; n.lookTo = clamp((kx - n.g.position.x) * 0.09, -0.4, 0.4); n.look += (n.lookTo - n.look) * Math.min(1, dt * 3); n.g.position.set(V.nx ?? 1.5, 1.95, bz - 1.1); n.head.position.set(0, lerp(-3.2, 0.78, ease(clamp(n.up))) + Math.sin(n.t * 0.9) * 0.05, 0); n.head.rotation.set(0.2 + Math.sin(n.t * 0.6) * 0.03, n.look, Math.sin(n.t * 0.45) * 0.05); n.head.scale.setScalar(1.16); n.paws.forEach((p) => { const q = p.userData.s; p.position.set(q * 1.85, lerp(-3, 0.16, ease(clamp(n.up * 1.15))), 0.86); p.rotation.x = 0.25; p.scale.setScalar(0.8); if (n.tap && q > 0) p.rotation.x = 0.25 - Math.abs(Math.sin(n.t * 8)) * 0.3; }); if (n.hold > 0) { n.hold -= dt; if (n.hold <= 0) n.ex = 0; } n.blink -= dt; n.m.userData.u.uEx.value = n.blink < 0.14 && n.ex === 0 ? 1 : n.ex; if (n.blink < 0) n.blink = 2.4 + Math.abs(Math.sin(n.t * 13)) * 4;
   // 目のゆれ
-  V.shake *= Math.exp(-dt * 9); if (V.look) { V.look(V.cam.d, V.cam.off); cam.position.x += V.mx * 0.35 + Math.sin(V.t * 71) * V.shake; cam.position.y += Math.cos(V.t * 63) * V.shake; cam.lookAt(V.mx * 0.08, 0, V.cam.off); cam.updateMatrixWorld(); }
+  V.shake *= Math.exp(-dt * 9); V.punch *= Math.exp(-dt * 5); if (V.look) { V.look(V.cam.d * (1 - V.punch), V.cam.off); cam.position.x += V.mx * 0.35 + Math.sin(V.t * 71) * V.shake; cam.position.y += Math.cos(V.t * 63) * V.shake; cam.lookAt(V.mx * 0.08, 0, V.cam.off); cam.updateMatrixWorld(); }
 }
 export function draw() { if (s) R.render(scene, cam); }
 export const busy = () => V.busy;

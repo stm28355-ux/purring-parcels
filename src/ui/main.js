@@ -105,7 +105,7 @@ scene('help', '遊び方', () => { m = base({ runs: 2, goal: 1, caught: know(['m
 scene('settings', '設定', () => { m = base({ runs: 2, goal: 1, caught: know(['masa']) }); return async () => { await toTown(); openSettings(); }; });
 
 // ---- 始める ----
-let after = null; if (TEST && SCENES[SCENE]) after = SCENES[SCENE].setup() ?? null;
+let after = null; if (TEST && SCENES[SCENE]) { after = SCENES[SCENE].setup() ?? null; $('title').hidden = SCENE !== 'start'; }
 if (!after) drawTitle({ cont: m.runs > 0, info: rec.max.w ? mofu(rec.max.w) : '', onOpen: () => { pending = true; if (booted) go(); } });
 let booted = false, pending = false; const go = async () => { pending = false; if (m.run) await enterRun(); else if (!m.runs) await startRun(0, []); else await toTown(); };
 await V.init($('stage'), { low: Math.min(innerWidth, innerHeight) < 500 }); booted = true;

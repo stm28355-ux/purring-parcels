@@ -1,5 +1,5 @@
 // 今やること（テープの1行）。形から決まる純粋な関数。ui = { ghost, moved, missed, sel }
-import { foresee, OPEN_TURNS } from './game.js';
+import { foresee, OPEN_TURNS, weigh } from './game.js';
 import * as M from './meta.js';
 
 const f = (n) => (n >= 10000 ? `${+(n / 10000).toFixed(n >= 100000 ? 0 : 1)}万` : n.toLocaleString('ja-JP'));
@@ -7,6 +7,7 @@ export function nextTask(m, ui = {}) {
   const s = m.run; if (!s) return '行き先の箱を選ぶ';
   if (s.over) return 'トラックに積みこみ中';
   const first = m.kind === 'first', open = s.boxes[0];
+  if (open && M.ask(m) && weigh(open.cats) >= M.ask(m)) return `とどいた！ あと${open.t}歩で閉まる。もっと入れてもいい`;
   if (open) return open.cats.length < 2 && m.runs <= 3 ? `入った！ あと${open.t}歩のうちに、もう1匹おなじ箱へ` : `箱が閉まるまで あと${open.t}歩。同じ箱へ、もっと入れる`;
   if (ui.ghost) return first ? 'この向きで合っているか見て、1歩あるく' : 'このまま1歩あるくと、箱が置かれる';
   if (ui.missed) return 'からぶり。足あとで、猫がどこへ行ったか見る';
