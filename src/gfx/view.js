@@ -111,7 +111,7 @@ export function resize() {
 const v3 = new T.Vector3();
 function fit() {
   const tall = W / H < 1; const el = tall ? 0.95 : 0.74; const { cw, cz } = V.dim; const pts = []; const hw = s.W / 2 + (tall ? 0.15 : 0.45), hh = s.H / 2; for (const x of [-hw, hw]) for (const z of [-hh - 0.1, hh + (tall ? 0.2 : 0.35)]) pts.push([x, 0, z]); pts.push([0, tall ? 2.2 : 3.05, -hh - M.b]);
-  const top = tall ? 0.62 : 0.9, bot = tall ? -0.42 : -0.93, wide = W / H > 1.45 ? 0.655 : 0.985; const hz = [[-s.W / 2, s.H / 2], [s.W / 2, s.H / 2]];
+  const top = tall ? 0.62 : 0.9, bot = tall ? -0.42 : -0.93, wide = tall ? 0.985 : 0.655; const hz = [[-s.W / 2, s.H / 2], [s.W / 2, s.H / 2]];
   const look = (dist, off) => { cam.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist + off); cam.lookAt(0, 0, off); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
   const box = () => { let a = -9, b = 9, w = 0; for (const p of pts) { v3.set(...p).project(cam); a = Math.max(a, v3.y); b = Math.min(b, v3.y); w = Math.max(w, Math.abs(v3.x)); } return { a, b, w }; };
   // off：上下のまん中が合う所、d：全部入る一番近い所（二分探し）
