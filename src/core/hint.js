@@ -9,6 +9,7 @@ export function nextTask(m, ui = {}) {
   const first = m.kind === 'first', open = s.boxes[0];
   if (open && M.ask(m) && weigh(open.cats) >= M.ask(m)) return `とどいた！ あと${open.t}歩で閉まる。もっと入れてもいい`;
   const sel = s.cats.find((c) => c.id === ui.sel);
+  if (open && m.kind !== 'first' && m.runs <= 5 && open.t <= OPEN_TURNS - 2) return 'もう来ないなら、箱の「閉める」。まだ来るなら、そのまま歩く';
   if (open) return open.cats.length < 2 && m.runs <= 3 ? `入った！ あと${open.t}歩のうちに、もう1匹おなじ箱へ` : `同じ箱へ、もっと入れる。${open.t}歩だれも入らないと閉まる`;
   if (ui.ghost) return first ? 'この向きで合っているか見て、1歩あるく' : 'このまま1歩あるくと、箱が置かれる';
   if (ui.missed) return 'からぶり。足あとで、猫がどこへ行ったか見る';

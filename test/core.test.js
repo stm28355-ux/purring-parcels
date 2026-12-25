@@ -5,6 +5,7 @@ import { fixedBoard, makeBoard } from '../src/core/board.js';
 import { CATS, IDS, LIKE } from '../src/core/cats.js';
 import * as M from '../src/core/meta.js';
 import { apart } from '../src/core/audit.js';
+import { nextTask } from '../src/core/hint.js';
 
 const rows = ['.......', '.......', '.......', '.......', '.......'];
 const one = (k, x, y, d = 1, p = [3, 2], o = {}) => fixedBoard({ rows: o.rows ?? rows, p, cats: [[k, x, y, d]], boxes: 5, limit: o.limit ?? 60 });
@@ -75,3 +76,6 @@ test('言い当てる：3歩見てから3つの中から。当たれば見抜い
 });
 test('まぎらわしい癖は、本物とは別の2匹ずつ以上ある', () => { for (const k of IDS) { assert.ok(LIKE[k].length >= 3, k); assert.ok(!LIKE[k].includes(k), k); assert.ok(LIKE[k].every((q) => CATS[q]), k); } });
 test('何もせず切り上げた便では、ほしい重さは下がらない', () => { let m = { ...M.newMeta(1), runs: 9, goal: 5, opened: { first: true, second: true } }; for (let i = 0; i < 6; i++) m = M.finish(M.startRun(m, 0, [])).m; assert.equal(M.ask(m), M.GOALS[5].w); });
+test('始めの方の便で、箱が開いたまま2歩だれも入らなければ「閉める」を教える', () => {
+  const s = turn(fixedBoard({ rows, p: [3, 4], cats: [['masa', 0, 0, 1], ['daruma', 6, 0, 1]], boxes: 5 }), 1, [1, 0]); const m = { ...M.newMeta(1), runs: 2, goal: 1, kind: 'free', run: s }; assert.ok(!nextTask(m).includes('閉める」')); const n = { ...m, run: turn(turn(s, 3), 1) }; assert.equal(n.run.boxes[0].t, OPEN_TURNS - 2); assert.ok(nextTask(n).includes('「閉める」')); assert.ok(!nextTask({ ...n, runs: 9 }).includes('「閉める」'));
+});
