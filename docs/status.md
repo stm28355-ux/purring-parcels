@@ -1,4 +1,4 @@
-# 状況（12/25 09:50 ごろ）
+# 状況（12/25 09:30）
 
 できた：心臓部（src/core：cats・game・board・meta・hint・bot・audit）、舞台（src/gfx）、画面（src/ui：title・town・run・result・book・glossary・sounds・main）、テスト50件、押して通す確かめ37件、音21種と曲4つ。
 
