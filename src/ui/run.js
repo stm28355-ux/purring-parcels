@@ -98,7 +98,7 @@ export async function walk(d) {
   if (!ui.live || !m?.run || m.run.over || ui.learnT > 0) return; if (V.busy()) { ui.queue = d; V.V.speed = 2.6; return; } const s = m.run, g = ui.ghost;
   if (!canStep(s, d, g)) { if (g && d >= 0) say('そこは箱を置く所。ほかの向きへ歩く'); else if (g) say('足もとに箱を置くなら、1歩どく'); play('no'); return; } $.querySelector('.learn').hidden = true;
   const r = M.step(m, d, g); if (r.m === m) return; note('盤', `歩く:${d}:${g ?? ''}`); const before = m; m = r.m; ui.ghost = null; ui.missed = m.run.ev.miss; ui.msgT = 0; hooks.set(m, r); const sel = ui.sel; if (ui.sel !== null && !m.run.cats.some((c) => c.id === ui.sel)) ui.sel = null; $.querySelector('.cross').querySelectorAll('span').forEach((e) => { e.hidden = true; }); $.querySelectorAll('.floats > *').forEach((e) => e.remove());
-  V.V.speed = hooks.speed(); await V.playTurn(before.run, m.run); V.V.speed = hooks.speed(); if (!ui.live) return;
+  const mine = m.run; V.V.speed = hooks.speed(); await V.playTurn(before.run, m.run); V.V.speed = hooks.speed(); if (!ui.live || m.run !== mine) return; // 動いている間に別の便へ移った
   if (m.run.ev.miss) { const [x, y] = g; const near = m.run.cats.map((c) => ({ c, d: Math.abs(c.x - x) + Math.abs(c.y - y) })).sort((a, b) => a.d - b.d)[0]; if (near && ui.sel === null) ui.sel = near.c.id; V.setNushi({ ex: 6, hold: 1.4 }); }
   if (sel !== ui.sel || ui.sel !== null) V.drawPaws(m.run, ui.sel); refresh(); if (r.learned.length) learn(r.learned);
   if (m.run.over) { ui.live = false; hooks.over(r.learned.length ? 2100 : 350); return; } if (ui.queue !== null && !r.learned.length) { const q = ui.queue; ui.queue = null; walk(q); } else { ui.queue = null; if (later !== null) preview(later); }
