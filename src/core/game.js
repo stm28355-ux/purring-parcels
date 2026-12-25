@@ -134,16 +134,16 @@ export function turn(s, dir, fresh = null) {
   const p = dir < 0 ? s.p : [s.p[0] + DIRS[dir][0], s.p[1] + DIRS[dir][1]];
   let boxes = s.boxes.map((b) => ({ ...b, cats: [...b.cats], got: 0 }));
   if (fresh) boxes.push({ id: s.nextBox, x: fresh[0], y: fresh[1], t: OPEN_TURNS, cats: [], got: 0, fresh: true });
-  const ev = { dir, from: s.p, to: p, moves: [], fresh, miss: false, entered: [], shipped: [] };
+  const ev = { dir, from: s.p, to: p, moves: [], fresh, miss: false, entered: [], shipped: [], back: [] };
   const cats = [];
   for (const { c, m } of moves) {
     const end = m.path[m.path.length - 1] ?? [c.x, c.y];
     ev.moves.push({ id: c.id, k: c.k, from: [c.x, c.y], path: m.path, jump: m.jump, d: m.d, box: m.box, warped: !!m.warped });
     const b = m.box && boxes.find((q) => q.x === end[0] && q.y === end[1]);
-    if (b) { b.cats.push(c.k); b.got++; ev.entered.push({ id: c.id, k: c.k, box: b.id, n: b.cats.length }); }
+    if (b) { b.cats.push(c.k); b.who = [...(b.who ?? []), { k: c.k, team: c.team, home: c.home ?? [c.x, c.y, c.d] }]; b.got++; ev.entered.push({ id: c.id, k: c.k, box: b.id, n: b.cats.length }); }
     else cats.push({ ...c, x: end[0], y: end[1], d: m.d, m: c.m + 1, trail: [...c.trail, { s: dir, to: m.path.length ? [end[0] - c.x, end[1] - c.y] : [0, 0], x: end[0], y: end[1], p, b: boxes.map((q) => [q.x, q.y]) }].slice(-8) });
   }
-  const shipped = [...s.shipped];
+  const shipped = [...s.shipped], home = [];
   const last = s.turns + 1 >= (s.limit ?? 1e9); // トラックが来た：開いている箱も閉めて出す
   boxes = boxes.filter((b) => {
     if (b.fresh && !b.cats.length) { ev.miss = true; return false; }
@@ -151,7 +151,7 @@ export function turn(s, dir, fresh = null) {
     delete b.fresh;
     if (b.t > 0 && cats.length && !last) return true;
     const one = { cats: b.cats, w: weigh(b.cats), x: b.x, y: b.y, id: b.id };
-    shipped.push(one); ev.shipped.push(one);
+    shipped.push(one); ev.shipped.push(one); if (!last) home.push(...(b.who ?? []));
     return false;
   });
   // 荷台のベルト（} 右へ・{ 左へ）：開いている箱が1マス流れる
@@ -164,8 +164,29 @@ export function turn(s, dir, fresh = null) {
     return { ...b, x };
   });
   const n = { ...s, p, prev: dir, run: dir < 0 ? 0 : dir === s.prev ? s.run + 1 : 1, cats, boxes, shipped, left: s.left - (fresh ? 1 : 0), used: s.used + (fresh ? 1 : 0), nextBox: s.nextBox + (fresh ? 1 : 0), turns: s.turns + 1, ev };
-  n.over = last || (!n.boxes.length && (!n.cats.length || n.left <= 0));
-  return n;
+  n.over = last || (!n.boxes.length && n.left <= 0);
+  return n.over ? n : comeBack(n, home);
+}
+// 出荷した猫は、町のもとの場所（ふさがっていたら一番近い所）へ帰ってくる
+function comeBack(n, who) {
+  if (!who.length) return n;
+  const cats = [...n.cats]; let id = n.nextCat ?? 100;
+  const ok = (x, y) => !solid(n, x, y) && !(n.p[0] === x && n.p[1] === y) && !boxAt(n, x, y) && !cats.some((c) => c.x === x && c.y === y);
+  for (const w of who) {
+    let at = null;
+    for (let r = 0; r < n.W + n.H && !at; r++) for (let dy = -r; dy <= r && !at; dy++) for (const dx of [r - Math.abs(dy), Math.abs(dy) - r]) if (ok(w.home[0] + dx, w.home[1] + dy)) { at = [w.home[0] + dx, w.home[1] + dy]; break; }
+    if (!at) continue;
+    cats.push({ id, k: w.k, x: at[0], y: at[1], d: w.home[2], m: 0, trail: [], team: w.team, home: w.home }); n.ev.back.push({ id, k: w.k, x: at[0], y: at[1] }); id++;
+  }
+  return { ...n, cats, nextCat: id };
+}
+// 開いている箱を、今すぐ閉めて出す（歩数は進まない）
+export function closeBox(s) {
+  const b = s.boxes[0]; if (!b || s.over) return s;
+  const one = { cats: b.cats, w: weigh(b.cats), x: b.x, y: b.y, id: b.id };
+  const n = { ...s, boxes: s.boxes.slice(1), shipped: [...s.shipped, one], ev: { dir: -1, close: true, from: s.p, to: s.p, moves: [], fresh: null, miss: false, entered: [], shipped: [one], slides: [], back: [] } };
+  n.over = n.left <= 0 && !n.boxes.length;
+  return n.over ? n : comeBack(n, b.who ?? []);
 }
 export const best = (s) => s.shipped.reduce((m, b) => (b.w > (m?.w ?? 0) ? b : m), null);
 export const total = (s) => s.shipped.reduce((a, b) => a + b.w, 0);

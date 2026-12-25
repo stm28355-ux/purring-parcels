@@ -66,9 +66,14 @@ export function setStage(st, fnKnown) {
   V.belt = null; const by = st.cells.findIndex((l) => /[{}]/.test(l)); if (by >= 0) { const l = st.cells[by], x0 = l.search(/[{}]/), n = l.match(/[{}]/g).length, d = l.includes('}') ? 1 : -1; const c = document.createElement('canvas'); c.width = 96; c.height = 96; const q = c.getContext('2d'); q.fillStyle = '#5a6472'; q.fillRect(0, 0, 96, 96); q.fillStyle = '#6c7787'; q.fillRect(0, 6, 96, 84); q.fillStyle = '#4b5462'; q.fillRect(0, 6, 5, 84); q.strokeStyle = '#ffd35c'; q.lineWidth = 11; q.lineCap = q.lineJoin = 'round'; q.beginPath(); q.moveTo(48 - d * 13, 26); q.lineTo(48 + d * 13, 48); q.lineTo(48 - d * 13, 70); q.stroke(); const t = tex(c); t.wrapS = T.RepeatWrapping; t.repeat.set(n, 1); const o = own(new T.Mesh(new T.BoxGeometry(n, 0.07, 0.92), new T.MeshToonMaterial({ map: t }))); const [X, Z] = at(x0 + (n - 1) / 2, by); o.position.set(X, 0.015, Z); o.receiveShadow = true; V.belt = { t, d }; }
   // 登場する物
   for (const c of V.cats.values()) { actors.remove(c.g); c.dispose(); } V.cats.clear(); for (const b of V.boxes.values()) actors.remove(b.g); V.boxes.clear(); for (const f of V.fx) f.o && actors.remove(f.o); V.fx = [];
-  for (const c of st.cats) { const k = new Cat(c.k, { known: known(c.k), place: CATS[c.k].place }); const [x, z] = at(c.x, c.y); k.g.position.set(x, 0, z); k.g.rotation.y = ROT[c.d]; k.face = ROT[c.d]; k.idle = 0; if (!known(c.k)) { k.q = new T.Sprite(qMat()); k.q.scale.setScalar(0.42); k.q.position.y = (k.info.hy + k.info.hr) * k.info.size + 0.42; k.g.add(k.q); } actors.add(k.g); V.cats.set(c.id, k); }
+  for (const c of st.cats) putCat(c);
   const [kx, kz] = at(...st.p); V.kid.g.position.set(kx, 0, kz); V.kid.face = 0; V.kid.pose = 'stand'; clearGhost(); drawPaws(st); spread(); resize();
 }
+function putCat(c) { const k = new Cat(c.k, { known: known(c.k), place: CATS[c.k].place }); const [x, z] = at(c.x, c.y); k.g.position.set(x, 0, z); k.home = [x, z]; k.g.rotation.y = ROT[c.d]; k.face = ROT[c.d]; k.idle = 0; if (!known(c.k)) { k.q = new T.Sprite(qMat()); k.q.scale.setScalar(0.42); k.q.position.y = (k.info.hy + k.info.hr) * k.info.size + 0.42; k.g.add(k.q); } actors.add(k.g); V.cats.set(c.id, k); return k; }
+// 見抜いた猫に、赤い首輪を付けなおす
+export function renew(c) { const k = V.cats.get(c.id); if (!k) return; actors.remove(k.g); k.dispose(); const n = putCat(c); n.setEx(4, 1.4); stars(n.g.position, 14); }
+// 出荷した猫が、町へ帰ってくる（上から、ひょいと降りる）
+function comeIn(list, delay) { list.forEach((e, i) => { const c = s.cats.find((q) => q.id === e.id); if (!c) return; let k = null; job(0.34, (t, first) => { if (first) { k = putCat(c); k.pose = 'air'; V.onSound('hop', i); } k.g.position.y = (1 - t) * (1 - t) * 2.6; k.g.scale.setScalar(Math.min(1, 0.4 + t)); }, () => { if (!k) return; k.pose = 'stand'; k.g.position.y = 0; puff(k.g.position, 4); }, delay + i * 0.07); }); return list.length ? 0.36 + list.length * 0.07 : 0; }
 export const at = (x, y) => [x - (s.W - 1) / 2, y - (s.H - 1) / 2];
 // まだ見抜いていない猫の頭の上の「？」
 let qm = null; const qMat = () => (qm ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#4a3038'; g.beginPath(); g.arc(48, 44, 38, 0, 7); g.moveTo(36, 78); g.lineTo(48, 95); g.lineTo(60, 78); g.fill(); g.fillStyle = '#ffce3a'; g.beginPath(); g.arc(48, 44, 32, 0, 7); g.fill(); g.fillStyle = '#4a3038'; g.font = '900 52px "HGPSoeiKakugothicUB","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 48, 47); return new T.SpriteMaterial({ map: tex(c), depthTest: false, transparent: true }); })());
@@ -115,9 +120,12 @@ function fit() {
   V.cam = { d, off, el }; look(d, off); V.look = look;
 }
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-export function pick(px, py) { if (!s) return null; ray.setFromCamera(new T.Vector2((px / W) * 2 - 1, 1 - (py / H) * 2), cam); // 猫に当たればその猫
-  let bestCat = null; for (const c of s.cats) { const k = V.cats.get(c.id); if (!k) continue; v3.copy(k.g.position); v3.y += 0.42; const d = ray.ray.distanceToPoint(v3); if (d < 0.36 && (!bestCat || d < bestCat.d)) bestCat = { d, id: c.id }; }
-  const p = ray.ray.intersectPlane(plane, new T.Vector3()); if (!p) return null; const x = Math.round(p.x + (s.W - 1) / 2), y = Math.round(p.z + (s.H - 1) / 2); const inside = x >= 0 && y >= 0 && x < s.W && y < s.H; return { cell: inside ? [x, y] : null, cat: bestCat?.id ?? null }; }
+export function pick(px, py, box = false) { if (!s) return null; ray.setFromCamera(new T.Vector2((px / W) * 2 - 1, 1 - (py / H) * 2), cam); // 猫に当たればその猫
+  let bestCat = null; for (const c of s.cats) { const k = V.cats.get(c.id); if (!k) continue; v3.copy(k.g.position); v3.y += 0.42; const d = ray.ray.distanceToPoint(v3); if (d < 0.36 && (!bestCat || d < bestCat.d)) bestCat = { d, id: c.id, at: [c.x, c.y] }; }
+  const p = ray.ray.intersectPlane(plane, new T.Vector3()); if (!p) return null; const x = Math.round(p.x + (s.W - 1) / 2), y = Math.round(p.z + (s.H - 1) / 2); const inside = x >= 0 && y >= 0 && x < s.W && y < s.H;
+  // 箱を置ける時は、空いたマスが先。奥のマスは手前の猫の頭に隠れるので、猫は体のまん中を押した時だけ
+  if (box && bestCat && inside && (bestCat.at[0] !== x || bestCat.at[1] !== y) && !s.cats.some((c) => c.x === x && c.y === y) && s.cells[y][x] !== '#') { const o = p.z + (s.H - 1) / 2 - y; if (bestCat.d > 0.13 || o < 0.3) bestCat = null; }
+  return { cell: inside ? [x, y] : null, cat: bestCat?.id ?? null }; }
 export function screen(x, y, h = 0) { const [X, Z] = at(x, y); v3.set(X, h, Z).project(cam); return [(v3.x * 0.5 + 0.5) * W, (0.5 - v3.y * 0.5) * H]; }
 export function screenOf(obj, h = 0) { v3.copy(obj.position); v3.y += h; v3.project(cam); return [(v3.x * 0.5 + 0.5) * W, (0.5 - v3.y * 0.5) * H]; }
 
@@ -151,8 +159,10 @@ export function playTurn(before, after) {
   if (ev.slides.length) total += 0.2;
   for (const b of after.boxes) { const q = boxOf(b.id); if (q) job(0.02, () => {}, () => q.timer(b.t), total); }
   let shipT = 0; for (const b of ev.shipped) { const q = boxOf(b.id); if (!q) continue; ship(q, b, total + 0.12 + shipT); shipT += 0.75; }
-  total += shipT ? shipT + 0.35 : 0; V.nextOff = null; return new Promise((res) => { job(0.01, () => {}, () => { for (const c of s.cats) { const k = V.cats.get(c.id); if (k) k.home = at(c.x, c.y); } spread(); drawPaws(s); V.busy = false; res(); }, total); });
+  total += shipT ? shipT + 0.35 : 0; total += comeIn(ev.back, total - 0.25); V.nextOff = null; return new Promise((res) => { job(0.01, () => {}, () => { for (const c of s.cats) { const k = V.cats.get(c.id); if (k) k.home = at(c.x, c.y); } spread(); drawPaws(s); V.busy = false; res(); }, total); });
 }
+// 自分で箱を閉める（歩数は進まない）
+export function playClose(after) { const ev = after.ev; s = after; V.busy = true; V.idle = 0; setForesee(null); setHover(null); for (const b of ev.shipped) { const q = V.boxes.get(b.id); if (q) ship(q, b, 0.02); } let total = 0.85; total += comeIn(ev.back, total - 0.2); return new Promise((res) => { job(0.01, () => {}, () => { spread(); drawPaws(s); V.busy = false; res(); }, total); }); }
 function seatAll(b) { b.cats.forEach((c, i) => { const q = seat(i, b.cats.length); c.seatTo = q; c.faceTo = q.r; }); }
 export function addBox(b) { const o = new Carton(); const [X, Z] = at(b.x, b.y); o.g.position.set(X, 0, Z); actors.add(o.g); V.boxes.set(b.id, o); o.timer(b.t); for (const k of b.cats) { const c = new Cat(k, { known: known(k), place: CATS[k].place }); c.pose = 'box'; c.rest = 2; c.w.box = 1; o.g.add(c.g); o.cats.push(c); } seatAll(o); for (const c of o.cats) { c.g.position.set(c.seatTo.x, c.seatTo.y, c.seatTo.z); c.g.rotation.y = c.seatTo.r; c.face = c.seatTo.r; } o.size = o.sizeTo = 1 + Math.min(0.34, Math.max(0, o.cats.length - 1) * 0.055); return o; }
 function ship(q, b, delay) {
@@ -162,6 +172,8 @@ function ship(q, b, delay) {
 // ---- 粒 ----
 const puffGeo = new T.SphereGeometry(0.09, 10, 8), starGeo = new T.OctahedronGeometry(0.075);
 function puff(p, n) { for (let i = 0; i < n; i++) { const a = (i / n) * 6.28, o = new T.Mesh(puffGeo, new T.MeshBasicMaterial({ color: '#fffaf0', transparent: true })); o.position.set(p.x + Math.cos(a) * 0.4, 0.1, p.z + Math.sin(a) * 0.4); actors.add(o); V.fx.push({ o, t: 0, d: 0.45, v: [Math.cos(a) * 1.1, 0.7, Math.sin(a) * 1.1], g: -0.6 }); } }
+// とどいた：町じゅうから星が上がる
+export function cheer() { for (let i = 0; i < 6; i++) job(0.01, () => {}, () => stars({ x: (i - 2.5) * s.W * 0.17, z: (i % 2 ? 0.25 : -0.2) * s.H }, 14), i * 0.13); V.shake = 0.12; V.punch = 0.06; }
 function stars(p, n) { const cs = ['#ffd23f', '#ff7a5c', '#7cc6f0', '#ffffff']; for (let i = 0; i < Math.min(40, n); i++) { const a = i * 2.4, o = new T.Mesh(starGeo, new T.MeshBasicMaterial({ color: cs[i % 4], transparent: true })); o.position.set(p.x, 0.6, p.z); actors.add(o); const q = 1.4 + (i % 5) * 0.4; V.fx.push({ o, t: 0, d: 0.9, v: [Math.cos(a) * q, 3 + (i % 3), Math.sin(a) * q], g: -9, spin: 1 }); } }
 
 // ---- 毎コマ ----

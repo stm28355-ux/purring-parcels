@@ -59,4 +59,6 @@ export const CATS = {
     return a[0] + b[0] || a[1] + b[1] ? { to: [c.x + a[0] + b[0], c.y + a[1] + b[1]] } : null;
   } },
 };
+// 言い当てる時の、まぎらわしい癖（人が迷いやすい順）
+export const LIKE = { masa: ['guru', 'mane', 'kazo'], mochi: ['kana', 'chika', 'ato'], mane: ['oomata', 'yama', 'tate'], ama: ['tate', 'bibi', 'taishi'], bibi: ['chika', 'ama', 'kira'], guru: ['masa', 'mawa', 'migi'], oomata: ['mane', 'ikio', 'futa'], migi: ['mawa', 'guru', 'tate'], yama: ['mane', 'futa', 'ama'], daruma: ['mochi', 'kei', 'chika'], koe: ['taishi', 'ama', 'kei'], kana: ['mochi', 'masa', 'hako'], mawa: ['migi', 'guru', 'bibi'], ato: ['mochi', 'koe', 'kei'], hako: ['kira', 'masa', 'daruma'], chika: ['mochi', 'bibi', 'kima'], ikio: ['oomata', 'mane', 'futa'], tate: ['mane', 'ama', 'migi'], kazo: ['masa', 'guru', 'hako'], kira: ['bibi', 'mochi', 'hako'], kima: ['chika', 'mochi', 'bibi'], kei: ['koe', 'ato', 'mochi'], taishi: ['ama', 'bibi', 'koe'], futa: ['yama', 'mane', 'ikio'] };
 export const IDS = Object.keys(CATS);

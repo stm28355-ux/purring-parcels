@@ -52,7 +52,7 @@ export function makeBoard({ place = 0, seed = 1, wild = ['masa', 'mochi'], team 
       used.add(`${c}`);
       let d = r.int(0, 3);
       for (let q = 0; q < 4; q++) { const [i2, j2] = DIRS[d]; if (g[c[1] + j2]?.[c[0] + i2] && g[c[1] + j2][c[0] + i2] !== '#') break; d = (d + 1) % 4; }
-      cats.push({ id: i, k, x: c[0], y: c[1], d, m: 0, trail: [], team: i >= wild.length });
+      cats.push({ id: i, k, x: c[0], y: c[1], d, m: 0, trail: [], team: i >= wild.length, home: [c[0], c[1], d] });
     });
     if (!ok) continue;
     return { place, seed, W, H, cells: g.map((l) => l.join('')), pipes, p, prev: -1, run: 0, cats, boxes: [], shipped: [], left: boxes, used: 0, nextBox: 0, turns: 0, limit, over: false, ev: null };
@@ -61,5 +61,5 @@ export function makeBoard({ place = 0, seed = 1, wild = ['masa', 'mochi'], team 
 
 // 絵の中に置いた盤（始めの1回）。猫は [種類, x, y, 向き]
 export function fixedBoard({ place = 0, rows, p, cats, boxes = 3, limit = 60, seed = 0 }) {
-  return { place, seed, W: rows[0].length, H: rows.length, cells: rows, pipes: [], p, prev: -1, run: 0, cats: cats.map(([k, x, y, d], id) => ({ id, k, x, y, d, m: 0, trail: [], team: false })), boxes: [], shipped: [], left: boxes, used: 0, nextBox: 0, turns: 0, limit, over: false, ev: null };
+  return { place, seed, W: rows[0].length, H: rows.length, cells: rows, pipes: [], p, prev: -1, run: 0, cats: cats.map(([k, x, y, d], id) => ({ id, k, x, y, d, m: 0, trail: [], team: false, home: [x, y, d] })), boxes: [], shipped: [], left: boxes, used: 0, nextBox: 0, turns: 0, limit, over: false, ev: null };
 }

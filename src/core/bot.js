@@ -1,6 +1,6 @@
 // 遊ぶボット。先の足あと（foresee）は、見抜いた猫のぶんしか使わない。
 import { DIRS } from './cats.js';
-import { foresee, turn, canStep, canPlace, weigh, best, total } from './game.js';
+import { foresee, turn, closeBox, canStep, canPlace, weigh, best, total } from './game.js';
 import { rngOf } from './board.js';
 
 const steps = (s, box) => [0, 1, 2, 3, -1].filter((d) => canStep(s, d, box));
@@ -18,6 +18,8 @@ export function landings(s, ks, dirs = null) {
   }
   return out;
 }
+// 開いている箱へ、閉まるまでに入れそうな猫がいるか（いなければ自分で閉める）
+const hopeless = (s, ks, r) => { const b = s.boxes[0]; return b && b.cats.length && !s.cats.some((c) => ks(c) && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) <= 5) && r() < 0.5; };
 const boxed = (s) => s.boxes.reduce((a, b) => Math.max(a, weigh(b.cats)), 0);
 
 // depth 歩先まで見て、開いている箱に一番多く入る道（同じなら早く入る道・近づく道）
@@ -75,7 +77,7 @@ export function plain(ks, r, { wait = 0 } = {}) {
 export function play(s, bot, max = 160) {
   for (let i = 0; i < max && !s.over; i++) {
     const a = bot(s);
-    const n = turn(s, a.dir ?? -1, a.box);
+    const n = a.close ? closeBox(s) : turn(s, a.dir ?? -1, a.box);
     s = n === s ? turn(s, steps(s)[0], null) : n;
   }
   return { s, best: best(s), total: total(s), n: best(s)?.cats.length ?? 0 };
@@ -116,10 +118,11 @@ export function career(seed, who, max = 60, watch = null) {
     const place = todo ?? (r() < 0.5 ? good : r.pick(open)) ?? newest;
     per[m.goal]++;
     m = M.startRun(m, place, reachTeam(m, place, P.team, r));
-    const at = new Map(m.run.cats.map((c) => [c.id, r() < P.p ? r.int(...P.infer) : 999]));
-    const ks = (c) => M.known(m, c.k) || (at.get(c.id) ?? 999) <= m.run.turns;
+    const at = new Map(m.run.cats.map((c) => [c.k, r() < P.p ? r.int(...P.infer) : 999]));
+    const ks = (c) => M.known(m, c.k) || (at.get(c.k) ?? 999) <= m.run.turns;
     const bot = P.plan ? expert(ks, { depth: P.look, patience: P.wait }) : P.blind || (P.blind0 && !m.run.cats.some(ks)) ? blind(r) : human(ks, r, P);
-    for (let i = 0; i < 80 && !m.run.over; i++) { const a = bot(m.run); let q = M.step(m, a.dir ?? -1, a.box); if (q.m === m) q = M.step(m, [0, 1, 2, 3, -1].find((d) => canStep(m.run, d)) ?? -1); m = q.m; steps++; if (P.again && m.run.shipped.length && (best(m.run)?.cats.length ?? 0) < 3 && M.knownList(m).length > 6) break; }
+    for (let i = 0; i < 80 && !m.run.over; i++) { for (const c of m.run.cats) if (at.get(c.k) <= m.run.turns && M.canGuess(m, c)) { const l = M.choices(m, c); m = M.guess(m, c, r() < 0.85 ? c.k : r.pick(l)).m; } const a = bot(m.run); let q = a.close ? M.close(m) : M.step(m, a.dir ?? -1, a.box); if (q.m === m) q = M.step(m, [0, 1, 2, 3, -1].find((d) => canStep(m.run, d)) ?? -1); m = q.m; if (!a.close) steps++; if (M.reached(m) && !m.run.boxes.length && !P.greedy) break; // とどいたら、届けて帰る
+      if (P.again && m.run.shipped.length && (best(m.run)?.cats.length ?? 0) < 3 && M.knownList(m).length > 6) break; }
     watch?.(m, m.goal); const f = M.finish(m); const h = (hist[place] ??= { n: 0, w: 0 }); h.n++; h.w += f.res.best?.w ?? 0; log.push([place, f.res.best?.w ?? 0, f.res.best?.cats.length ?? 0]); m = f.m;
   }
   return { end: M.cleared(m), runs: m.runs, steps, per, known: M.knownList(m).length, log };
@@ -133,6 +136,7 @@ export function human(ks, r, P) {
     const ds = steps(s), rest = s.limit - s.turns;
     if (s.boxes.length) {
       if (P.look === 0) return { dir: r.pick(ds), box: null };
+      if (hopeless(s, ks, r)) return { close: true };
       if (P.look > 1) return { dir: chase(s, ks, P.look) ?? r.pick(ds), box: null };
       let m = null;
       for (const d of ds) { const q = turn(s, d); const n = q.ev.entered.filter((e) => ks({ id: e.id, k: e.k })).length; const b = q.boxes[0] ?? s.boxes[0]; const v = n * 50 - far(q, b, ks) + r() * 1.5; if (!m || v > m.v) m = { v, d }; }

@@ -2,7 +2,7 @@
 // node tools/replay.mjs <記録.json> [--steps 便の番号]
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { fromNote } from '../src/core/meta.js'; import { turn, best } from '../src/core/game.js'; import { CATS } from '../src/core/cats.js'; import { PLACES } from '../src/core/board.js';
+import { fromNote } from '../src/core/meta.js'; import { turn, best, closeBox } from '../src/core/game.js'; import { CATS } from '../src/core/cats.js'; import { PLACES } from '../src/core/board.js';
 
 export function rebuild(log) {
   const runs = []; let r = null;
@@ -11,6 +11,8 @@ export function rebuild(log) {
     if (what.startsWith('始める:')) { const b = fromNote(what); r = { note: what, place: +what.split(':')[1], t0: t, t1: t, s: b.run, steps: [], miss: 0, undo: 0 }; runs.push(r); }
     else if (!r) continue;
     else if (what.startsWith('歩く:')) { const [, d, g] = what.split(':'); const n = turn(r.s, +d, g ? g.split(',').map(Number) : null); if (n === r.s) r.bad = true; r.gap = Math.max(r.gap ?? 0, t - r.t1); r.steps.push({ t, d: +d, box: g || null, entered: n.ev.entered?.map((e) => e.k) ?? [], miss: n.ev.miss }); if (n.ev.miss) r.miss++; r.s = n; r.t1 = t; }
+    else if (what === '閉める') r.s = closeBox(r.s);
+    else if (what.startsWith('言い当てる:')) { const [, a, b] = what.split(':'); (r.told ??= []).push([a, b]); if (a === b) r.s = { ...r.s, left: r.s.left + 1 }; }
     else if (what === '箱:やめる') r.undo++;
     else if (what.startsWith('終わり:')) { r.end = what.split(':')[3]; r.t1 = t; }
   }
