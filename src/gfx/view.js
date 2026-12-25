@@ -66,10 +66,12 @@ export function setStage(st, fnKnown) {
   V.belt = null; const by = st.cells.findIndex((l) => /[{}]/.test(l)); if (by >= 0) { const l = st.cells[by], x0 = l.search(/[{}]/), n = l.match(/[{}]/g).length, d = l.includes('}') ? 1 : -1; const c = document.createElement('canvas'); c.width = 96; c.height = 96; const q = c.getContext('2d'); q.fillStyle = '#5a6472'; q.fillRect(0, 0, 96, 96); q.fillStyle = '#6c7787'; q.fillRect(0, 6, 96, 84); q.fillStyle = '#4b5462'; q.fillRect(0, 6, 5, 84); q.strokeStyle = '#ffd35c'; q.lineWidth = 11; q.lineCap = q.lineJoin = 'round'; q.beginPath(); q.moveTo(48 - d * 13, 26); q.lineTo(48 + d * 13, 48); q.lineTo(48 - d * 13, 70); q.stroke(); const t = tex(c); t.wrapS = T.RepeatWrapping; t.repeat.set(n, 1); const o = own(new T.Mesh(new T.BoxGeometry(n, 0.07, 0.92), new T.MeshToonMaterial({ map: t }))); const [X, Z] = at(x0 + (n - 1) / 2, by); o.position.set(X, 0.015, Z); o.receiveShadow = true; V.belt = { t, d }; }
   // 登場する物
   for (const c of V.cats.values()) { actors.remove(c.g); c.dispose(); } V.cats.clear(); for (const b of V.boxes.values()) actors.remove(b.g); V.boxes.clear(); for (const f of V.fx) f.o && actors.remove(f.o); V.fx = [];
-  for (const c of st.cats) { const k = new Cat(c.k, { known: known(c.k), place: CATS[c.k].place }); const [x, z] = at(c.x, c.y); k.g.position.set(x, 0, z); k.g.rotation.y = ROT[c.d]; k.face = ROT[c.d]; k.idle = 0; actors.add(k.g); V.cats.set(c.id, k); }
+  for (const c of st.cats) { const k = new Cat(c.k, { known: known(c.k), place: CATS[c.k].place }); const [x, z] = at(c.x, c.y); k.g.position.set(x, 0, z); k.g.rotation.y = ROT[c.d]; k.face = ROT[c.d]; k.idle = 0; if (!known(c.k)) { k.q = new T.Sprite(qMat()); k.q.scale.setScalar(0.42); k.q.position.y = (k.info.hy + k.info.hr) * k.info.size + 0.42; k.g.add(k.q); } actors.add(k.g); V.cats.set(c.id, k); }
   const [kx, kz] = at(...st.p); V.kid.g.position.set(kx, 0, kz); V.kid.face = 0; V.kid.pose = 'stand'; clearGhost(); drawPaws(st); spread(); resize();
 }
 export const at = (x, y) => [x - (s.W - 1) / 2, y - (s.H - 1) / 2];
+// まだ見抜いていない猫の頭の上の「？」
+let qm = null; const qMat = () => (qm ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#4a3038'; g.beginPath(); g.arc(48, 44, 38, 0, 7); g.moveTo(36, 78); g.lineTo(48, 95); g.lineTo(60, 78); g.fill(); g.fillStyle = '#ffce3a'; g.beginPath(); g.arc(48, 44, 32, 0, 7); g.fill(); g.fillStyle = '#4a3038'; g.font = '900 52px "HGPSoeiKakugothicUB","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 48, 47); return new T.SpriteMaterial({ map: tex(c), depthTest: false, transparent: true }); })());
 // 同じマスに2匹いる時は、少しずらす
 function spread() { const m = new Map(); for (const c of s.cats) { const k = `${c.x},${c.y}`; m.set(k, [...(m.get(k) ?? []), c.id]); } for (const [, l] of m) l.forEach((id, i) => { const c = V.cats.get(id); if (c) c.off = l.length > 1 ? [(i - (l.length - 1) / 2) * 0.34, i % 2 ? 0.1 : -0.08] : [0, 0]; }); const p = `${s.p}`; const l = m.get(p); if (l) l.forEach((id) => { const c = V.cats.get(id); if (c) c.off = [0.3, -0.12]; }); }
 
@@ -77,6 +79,7 @@ function spread() { const m = new Map(); for (const c of s.cats) { const k = `${
 let marks, pawMesh, hover;
 function makeMarks() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 9; g.setLineDash([19, 12]); g.beginPath(); g.roundRect(9, 9, 110, 110, 16); g.stroke(); hover = new T.Mesh(new T.PlaneGeometry(0.98, 0.98), new T.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); hover.rotation.x = -Math.PI / 2; hover.position.y = 0.012; hover.visible = false; actors.add(hover);
+  V.ring = new T.Mesh(new T.RingGeometry(0.4, 0.49, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#e2483c', transparent: true, opacity: 0.9, depthWrite: false })); V.ring.visible = false; actors.add(V.ring);
   marks = new T.Group(); actors.add(marks);
 }
 const pawTex = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; paw(g, 32, 34, 21); return tex(c); };
@@ -91,6 +94,7 @@ export function setForesee(list) {
   for (const o of [...marks.children]) { marks.remove(o); o.material.dispose(); }
   for (const f of list ?? []) { const [X, Z] = at(f.x, f.y); const m = new T.Mesh(V.pawGeo, new T.MeshBasicMaterial({ map: V.pawTex, transparent: true, depthWrite: false, color: '#ff5a3c', opacity: 0.95 })); m.scale.setScalar(2.2); m.position.set(X, 0.03, Z); marks.add(m); const [x0, z0] = at(...f.from); for (let i = 1; i < 6; i++) { const t = i / 6; const d = new T.Mesh(V.pawGeo, new T.MeshBasicMaterial({ color: '#ff5a3c', transparent: true, opacity: 0.8, depthWrite: false })); d.scale.setScalar(0.24); d.position.set(lerp(x0, X, t), 0.028 + (f.jump ? Math.sin(t * Math.PI) * 0.7 : 0), lerp(z0, Z, t)); marks.add(d); } }
 }
+export const setSel = (id) => { V.sel = id; };
 export function setHover(cell, ok = true) { hover.visible = !!cell; if (cell) { const [X, Z] = at(...cell); hover.position.set(X, 0.035, Z); hover.material.color.set(ok ? '#ffffff' : '#e2574c'); hover.material.opacity = ok ? 0.95 : 0.7; } }
 export function setGhost(cell) { setHover(cell); V.ghost.g.visible = !!cell; if (cell) { const [X, Z] = at(...cell); V.ghost.g.position.set(X, 0, Z); V.ghost.hit(0.6); } V.ghostCell = cell; }
 const clearGhost = () => setGhost(null);
@@ -102,12 +106,12 @@ export function resize() {
 const v3 = new T.Vector3();
 function fit() {
   const tall = W / H < 1; const el = tall ? 0.95 : 0.74; const { cw, cz } = V.dim; const pts = []; const hw = s.W / 2 + (tall ? 0.15 : 0.45), hh = s.H / 2; for (const x of [-hw, hw]) for (const z of [-hh - 0.1, hh + (tall ? 0.2 : 0.35)]) pts.push([x, 0, z]); pts.push([0, tall ? 2.2 : 3.05, -hh - M.b]);
-  const top = tall ? 0.62 : 0.9, bot = tall ? -0.42 : -0.93;
+  const top = tall ? 0.62 : 0.9, bot = tall ? -0.42 : -0.93, wide = W / H > 1.45 ? 0.655 : 0.985; const hz = [[-s.W / 2, s.H / 2], [s.W / 2, s.H / 2]];
   const look = (dist, off) => { cam.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist + off); cam.lookAt(0, 0, off); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
   const box = () => { let a = -9, b = 9, w = 0; for (const p of pts) { v3.set(...p).project(cam); a = Math.max(a, v3.y); b = Math.min(b, v3.y); w = Math.max(w, Math.abs(v3.x)); } return { a, b, w }; };
   // off：上下のまん中が合う所、d：全部入る一番近い所（二分探し）
   const center = (dist) => { let lo = -8, hi = 8; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; look(dist, m); const q = box(); if ((q.a + q.b) / 2 > (top + bot) / 2) hi = m; else lo = m; } return (lo + hi) / 2; };
-  let lo = 6, hi = 90, off = 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; off = center(m); look(m, off); const q = box(); if (q.w < 0.985 && q.a - q.b < top - bot) hi = m; else lo = m; } const d = hi; off = center(d);
+  let lo = 6, hi = 90, off = 0; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; off = center(m); look(m, off); const q = box(); let bw = 0; for (const [x, z] of hz) { v3.set(x, 0, z).project(cam); bw = Math.max(bw, Math.abs(v3.x)); } if (q.w < 0.985 && bw < wide && q.a - q.b < top - bot) hi = m; else lo = m; } const d = hi; off = center(d);
   V.cam = { d, off, el }; look(d, off); V.look = look;
 }
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -140,7 +144,7 @@ export function playTurn(before, after) {
   });
   const boxOf = (id) => V.boxes.get(id);
   function seatAt(ent) { const b = boxOf(ent.box); const q = seat(ent.n - 1, ent.n); return [q.x, q.z, q.y]; }
-  function enter(c, m, ent) { const b = boxOf(ent.box); if (!b) return; b.cats.push(c); V.cats.delete(m.id); actors.remove(c.g); b.g.add(c.g); c.pose = 'box'; c.rest = 2; c.setEx(4, 0.7); c.faceTo = 0; seatAll(b); b.sizeTo = 1 + Math.min(0.34, (b.cats.length - 1) * 0.055); b.hit(1); V.onSound('in', b.cats.length, m.k); puff(b.g.position, 7); V.onEnter?.(m, ent, b); V.shake = Math.min(0.12, 0.02 + b.cats.length * 0.012); }
+  function enter(c, m, ent) { const b = boxOf(ent.box); if (!b) return; if (c.q) { c.g.remove(c.q); c.q = null; } b.cats.push(c); V.cats.delete(m.id); actors.remove(c.g); b.g.add(c.g); c.pose = 'box'; c.rest = 2; c.setEx(4, 0.7); c.faceTo = 0; seatAll(b); b.sizeTo = 1 + Math.min(0.34, (b.cats.length - 1) * 0.055); b.hit(1); V.onSound('in', b.cats.length, m.k); puff(b.g.position, 7); V.onEnter?.(m, ent, b); V.shake = Math.min(0.12, 0.02 + b.cats.length * 0.012); }
   // 入らなかった箱は、たたまれて飛んでいく
   if (ev.miss && fresh) { job(0.42, (k, first) => { if (first) { fresh.openTo = 0; V.onSound('miss'); V.onMiss?.(ev.fresh); } fresh.g.scale.set(1 + k * 0.1, Math.max(0.06, 1 - k), 1 + k * 0.1); fresh.g.position.y = k * k * 1.2; fresh.g.position.x += 0.05 * k; fresh.g.rotation.z = k * 0.9; }, () => { actors.remove(fresh.g); V.boxes.delete(before.nextBox); }, total + 0.06); total += 0.3; }
   for (const sl of ev.slides) { const b = boxOf(sl.id); if (!b) continue; const a = at(...sl.from), c = at(...sl.to); job(0.24, (k) => { b.g.position.x = lerp(a[0], c[0], ease(k)); }, null, total); }
@@ -171,6 +175,7 @@ export function update(ms) {
   if (hover.visible) hover.scale.setScalar(1 + Math.sin(V.t * 6) * 0.02); marks.children.forEach((m, i) => { m.position.y = Math.max(m.position.y, 0.03); });
   for (let i = 0; i < V.fx.length; i++) { const f = V.fx[i]; f.t += dt; const k = f.t / f.d; f.v[1] += f.g * dt; f.o.position.x += f.v[0] * dt; f.o.position.y += f.v[1] * dt; f.o.position.z += f.v[2] * dt; f.o.material.opacity = 1 - k * k; f.o.scale.setScalar(f.spin ? 1.1 - k * 0.5 : 1 + k * 1.4); if (f.spin) f.o.rotation.y += dt * 9; if (k >= 1) { actors.remove(f.o); f.o.material.dispose(); V.fx.splice(i--, 1); } }
   V.sway.forEach((o, i) => { o.rotation.z = Math.sin(V.t * 0.8 + i) * 0.05; o.position.x += Math.sin(V.t * 0.4 + i * 2) * 0.0009; }); if (V.belt) V.belt.t.offset.x -= V.belt.d * dt * 0.35;
+  const sc = V.sel !== null && V.sel !== undefined ? V.cats.get(V.sel) : null; V.ring.visible = !!sc; if (sc) { V.ring.position.set(sc.g.position.x, 0.022, sc.g.position.z); V.ring.scale.setScalar(1 + Math.sin(V.t * 5) * 0.05); }
   // 大猫
   const n = nushi; n.t += dt; n.up += (n.upTo - n.up) * Math.min(1, dt * 3.5); const bz = V.dim.cz - V.dim.ch / 2; const kx = kid.g.position.x; n.lookTo = clamp((kx - n.g.position.x) * 0.09, -0.4, 0.4); n.look += (n.lookTo - n.look) * Math.min(1, dt * 3); n.g.position.set(V.nx ?? 1.5, 1.95, bz - 1.1); n.head.position.set(0, lerp(-3.2, 0.78, ease(clamp(n.up))) + Math.sin(n.t * 0.9) * 0.05, 0); n.head.rotation.set(0.2 + Math.sin(n.t * 0.6) * 0.03, n.look, Math.sin(n.t * 0.45) * 0.05); n.head.scale.setScalar(1.16); n.paws.forEach((p) => { const q = p.userData.s; p.position.set(q * 1.85, lerp(-3, 0.16, ease(clamp(n.up * 1.15))), 0.86); p.rotation.x = 0.25; p.scale.setScalar(0.8); if (n.tap && q > 0) p.rotation.x = 0.25 - Math.abs(Math.sin(n.t * 8)) * 0.3; }); if (n.hold > 0) { n.hold -= dt; if (n.hold <= 0) n.ex = 0; } n.blink -= dt; n.m.userData.u.uEx.value = n.blink < 0.14 && n.ex === 0 ? 1 : n.ex; if (n.blink < 0) n.blink = 2.4 + Math.abs(Math.sin(n.t * 13)) * 4;
   // 目のゆれ

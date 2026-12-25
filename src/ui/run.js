@@ -78,7 +78,7 @@ function cross() {
 }
 function line() { const t = ui.msgT > 0 ? ui.msg : m?.run ? nextTask(m, ui) : ''; const e = $.querySelector('.tapeline span'); if (e.textContent !== t) e.textContent = t; }
 export function refresh() {
-  if (!m?.run) return; const s = m.run, ask = M.ask(m), b = best(s); line();
+  if (!m?.run) return; V.setSel(ui.sel); const s = m.run, ask = M.ask(m), b = best(s); line();
   $.querySelector('.bubble').innerHTML = ask ? `<small>ほしい箱</small><b>${mofu(ask)}</b><small class="now ${b && b.w >= ask ? 'ok' : ''}">${b ? (b.w >= ask ? `${mofu(b.w)} とどいた！` : `いま一番 ${mofu(b.w)}`) : '1匹ふえるごとに2倍'}</small>` : `<small>ここの最高</small><b>${mofu(m.best[m.place]?.w ?? 0)}</b><small class="now">${b ? `いま一番 ${mofu(b.w)}` : 'もっと重く'}</small>`;
   $.querySelector('.stack b').textContent = `${s.left}`; const n = s.left - (ui.ghost ? 1 : 0); $.querySelector('.pile').innerHTML = Array.from({ length: Math.max(0, n) }, (_, i) => `<i style="bottom:${i * 9}px;left:${(i % 2) * 5}px"></i>`).join('');
   $.querySelector('.ships2').innerHTML = s.shipped.map((q) => `<div class="stub ${q === b ? 'top' : ''}">${boxIcon(24)}<span>${q.cats.length}匹</span><b>${mofu(q.w)}</b></div>`).join('');

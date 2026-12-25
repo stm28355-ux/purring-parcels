@@ -1,21 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GLOSSARY } from '../src/ui/glossary-data.js';
-import { ACTS } from '../src/core/game.js';
-
+import { readFileSync } from 'node:fs';
+import { OPEN_TURNS } from '../src/core/game.js';
+import { BOXES, LIMIT, KNOW } from '../src/core/meta.js';
+globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }), documentElement: { style: {} } };
+const { GLOSSARY } = await import('../src/ui/glossary-data.js');
 const items = GLOSSARY.flatMap((g) => g.items);
-
-test('用語集の項目は、図があり、説明は3行まで', () => {
-  for (const it of items) {
-    assert.match(it.fig(), /<(svg|img|canvas)/, it.name);
-    assert.ok(it.text.length >= 1 && it.text.length <= 3, it.name);
-  }
-});
-
-test('先頭は遊びのひとまわり', () => {
-  assert.equal(items[0].id, 'cycle');
-});
-
-test('行動は全部、用語集にある', () => {
-  for (const a of Object.values(ACTS)) assert.ok(items.some((it) => it.name === a.name), a.name);
-});
+test('遊び方の項目は、図があり、説明は3行まで', () => { for (const it of items) { assert.match(it.fig(), /<svg/, it.name); assert.ok(it.text.length >= 1 && it.text.length <= 3, it.name); for (const t of it.text) assert.ok(t.length <= 32, `${t}（${t.length}字）`); } });
+test('先頭は遊びのひとまわり', () => { assert.equal(items[0].id, 'cycle'); });
+test('数は決まりの表から作る', () => { const t = items.flatMap((i) => [i.name, ...i.text]).join(''); for (const w of [`${OPEN_TURNS}歩`, `${KNOW}回`, `1便に${BOXES}つ`, `${LIMIT}歩で`]) assert.ok(t.includes(w), w); });
+test('床のしかけは全部、遊び方にある', () => { const b = readFileSync(new URL('../src/core/board.js', import.meta.url), 'utf8'); for (const [k, id] of [['wet', 'wet'], ['pipe', 'pipe'], ['slope', 'slope'], ['belt', 'belt']]) { assert.ok(b.includes(`floor: '${k}'`)); assert.ok(items.some((i) => i.id === id)); } });

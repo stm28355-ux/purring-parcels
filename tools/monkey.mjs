@@ -21,7 +21,7 @@ try {
     await p.send('Runtime.enable');
     conn.on((m) => { if (m.method === 'Runtime.exceptionThrown' && (!m.sessionId || m.sessionId === p.sessionId)) note(`${W}：${(m.params.exceptionDetails.exception?.description ?? 'エラー').slice(0, 300)}`); });
     await p.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-    await p.send('Page.navigate', { url: 'http://localhost:5396/?test=start' });
+    await p.send('Page.navigate', { url: 'http://localhost:5396/?test=' + (process.argv[4] ?? 'play') });
     for (let i = 0; i < 200 && !(await p.evaluate('window.__ready === true').catch(() => false)); i++) await sleep(100);
     let q = seed0 * 977 + n * 131;
     const r = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };
