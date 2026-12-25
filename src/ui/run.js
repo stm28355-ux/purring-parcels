@@ -89,10 +89,10 @@ export function refresh() {
 function floats() { const s = m.run, fl = $.querySelector('.floats'); fl.querySelectorAll('.wt').forEach((e) => e.remove()); for (const b of s.boxes) { const e = document.createElement('span'); e.className = 'wt'; e.innerHTML = `<b>${mofu(weigh(b.cats))}</b><small>${b.cats.length}匹 ×${mult(b.cats.length)}</small>`; const h = 0.95 + Math.floor((b.cats.length - 1) / 3) * 0.4 + 0.35; const [x, y] = V.screen(b.x, b.y, h); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; fl.append(e); } }
 let slipKey = '';
 function drawSlip() {
-  const el = $.querySelector('.slip'), s = m.run; const c = ui.sel !== null ? s.cats.find((q) => q.id === ui.sel) : null; if (!c) { el.hidden = true; slipKey = ''; return; } const key = `${c.id}:${s.turns}:${kn(c.k)}`; if (key === slipKey && !el.hidden) return; slipKey = key; const k = kn(c.k), n = m.caught[c.k] ?? 0; const tr = [...c.trail].reverse().slice(0, 6); el.hidden = false;
+  const el = $.querySelector('.slip'), s = m.run; const c = ui.sel !== null ? s.cats.find((q) => q.id === ui.sel) : null; if (!c) { el.hidden = true; slipKey = ''; return; } const key = `${c.id}:${s.turns}:${kn(c.k)}`; if (key === slipKey && !el.hidden) return; slipKey = key; const k = kn(c.k), n = m.caught[c.k] ?? 0; const tr = [...c.trail].reverse().slice(0, 4); el.hidden = false;
   el.innerHTML = `<button class="x" data-act="unsel" aria-label="閉じる">×</button><div class="who">${face(c.k, { kn: k })}<div><h3>${catName(c.k, k)}</h3><small>${CATS[c.k].w}もふ</small><span class="marks">${[0, 1].map((i) => `<i class="${n > i ? 'on' : ''}">${pawIcon(14)}</i>`).join('')}</span></div></div>
     ${k ? `<p class="habit">${CATS[c.k].habit}</p><p class="mini">赤い足あとが、矢印ごとの行き先</p>` : `<p class="habit q">どんな癖？ ${n ? 'あと1回' : 'あと2回'}箱に入れると見抜ける</p>`}
-    <div class="reps">${tr.length ? tr.map((t, i) => `<figure>${i === 0 ? '<b>今の1歩</b>' : ''}${replay(s, t, 11)}</figure>`).join('') : '<p class="none">歩くと、ここに動きの記録がたまる</p>'}</div><p class="key"><i class="kd"></i>きみ <i class="cd"></i>この猫</p>`; fillFaces(el);
+    <div class="reps">${tr.length ? tr.map((t, i) => `<figure><b class="${i ? 'old' : ''}">${i === 0 ? '今の1歩' : `${i}つ前`}</b>${replay(s, t)}</figure>`).join('') : '<p class="none">歩くと、ここに動きの記録がたまる</p>'}</div><p class="key"><i class="kd"></i>きみ <i class="cd"></i>この猫</p>`; fillFaces(el);
 }
 // ---- 1歩 ----
 export async function walk(d) {
