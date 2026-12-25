@@ -140,8 +140,8 @@ export function turn(s, dir, fresh = null) {
     const end = m.path[m.path.length - 1] ?? [c.x, c.y];
     ev.moves.push({ id: c.id, k: c.k, from: [c.x, c.y], path: m.path, jump: m.jump, d: m.d, box: m.box, warped: !!m.warped });
     const b = m.box && boxes.find((q) => q.x === end[0] && q.y === end[1]);
-    if (b) { b.cats.push(c.k); b.who = [...(b.who ?? []), { k: c.k, team: c.team, home: c.home ?? [c.x, c.y, c.d] }]; b.got++; ev.entered.push({ id: c.id, k: c.k, box: b.id, n: b.cats.length }); }
-    else cats.push({ ...c, x: end[0], y: end[1], d: m.d, m: c.m + 1, trail: [...c.trail, { s: dir, to: m.path.length ? [end[0] - c.x, end[1] - c.y] : [0, 0], x: end[0], y: end[1], p, b: boxes.map((q) => [q.x, q.y]) }].slice(-8) });
+    if (b) { b.cats.push(c.k); b.who = [...(b.who ?? []), { k: c.k, team: c.team, home: c.home ?? [c.x, c.y, c.d], log: c.log ?? [] }]; b.got++; ev.entered.push({ id: c.id, k: c.k, box: b.id, n: b.cats.length }); }
+    else { const t = { s: dir, to: m.path.length ? [end[0] - c.x, end[1] - c.y] : [0, 0], x: end[0], y: end[1], p, b: boxes.map((q) => [q.x, q.y]) }; cats.push({ ...c, x: end[0], y: end[1], d: m.d, m: c.m + 1, trail: [...c.trail, t].slice(-8), log: [...(c.log ?? []), t].slice(-8) }); }
   }
   const shipped = [...s.shipped], home = [];
   const last = s.turns + 1 >= (s.limit ?? 1e9); // トラックが来た：開いている箱も閉めて出す
@@ -176,7 +176,7 @@ function comeBack(n, who) {
     let at = null;
     for (let r = 0; r < n.W + n.H && !at; r++) for (let dy = -r; dy <= r && !at; dy++) for (const dx of [r - Math.abs(dy), Math.abs(dy) - r]) if (ok(w.home[0] + dx, w.home[1] + dy)) { at = [w.home[0] + dx, w.home[1] + dy]; break; }
     if (!at) continue;
-    cats.push({ id, k: w.k, x: at[0], y: at[1], d: w.home[2], m: 0, trail: [], team: w.team, home: w.home }); n.ev.back.push({ id, k: w.k, x: at[0], y: at[1] }); id++;
+    cats.push({ id, k: w.k, x: at[0], y: at[1], d: w.home[2], m: 0, trail: [], team: w.team, home: w.home, log: w.log ?? [] }); n.ev.back.push({ id, k: w.k, x: at[0], y: at[1] }); id++;
   }
   return { ...n, cats, nextCat: id };
 }

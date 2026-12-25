@@ -1,7 +1,7 @@
 // 遊び方の中身。箱の側面に刷った説明書き：絵が先、文は短く。
 import { scene2 } from './art.js';
 import { OPEN_TURNS } from '../core/game.js';
-import { KNOW, BOXES, LIMIT } from '../core/meta.js';
+import { KNOW, BOXES, BOXES0, LIMIT } from '../core/meta.js';
 const G = '#a9dcee', S = '#f0cfc4', B = '#8f9aa8';
 export const GLOSSARY = [
   { cat: 'ひとまわり', items: [
@@ -16,7 +16,7 @@ export const GLOSSARY = [
     { id: 'know', name: `箱に${KNOW}回でも見抜ける`, fig: () => scene2(5, 2, [['cat', 0, 0], ['paw', 1, 0], ['paw', 2, 0], ['known', 4, 0], ['cgo', 2.4, 0, 3.5, 0]]), text: ['見抜いた猫には、赤い首輪が付く。', '名前と癖が、猫の帖に残る。'] },
     { id: 'ahead', name: '行き先が見える', fig: () => scene2(5, 2, [['known', 0, 0], ['paw', 1, 0], ['paw', 2, 0], ['kid', 3, 1], ['go', 3, 1, 4, 1]]), text: ['十字に指を乗せると、首輪の猫の行き先が出る。', '箱のまわりの数は、その向きで入る猫の数。'] },
     { id: 'team', name: '連れ猫', fig: () => scene2(5, 2, [['kid', 0, 0], ['known', 1, 0], ['known', 2, 0, '#d98a4a'], ['known', 3, 0, '#8a93a8']]), text: ['ほかの場所で見抜いた猫を、連れて行ける。', '数が多いほど、重い箱がつくれる。'] },
-    { id: 'truck', name: 'トラック', fig: () => scene2(5, 2, [['truck', 0, 0], ['box', 3, 0], ['box', 4, 0]]), text: [`箱は1便に${BOXES}つ。${LIMIT}歩でトラックが来る。`, '開いている箱も、その時の重さで出る。'] },
+    { id: 'truck', name: 'トラック', fig: () => scene2(5, 2, [['truck', 0, 0], ['box', 3, 0], ['box', 4, 0]]), text: [`箱は1便に${BOXES}つ（うらろじは${BOXES0}つ）。${LIMIT}歩でトラックが来る。`, '開いている箱も、その時の重さで出る。'] },
   ] },
   { cat: '床のしかけ', items: [
     { id: 'wet', name: 'ぬれた床', fig: () => scene2(5, 1, [['fill', 1, 0, G], ['fill', 2, 0, G], ['fill', 3, 0, G], ['cat', 0, 0], ['cgo', 0, 0, 4, 0]]), text: ['猫は、かわいた床までまっすぐすべる。'] },

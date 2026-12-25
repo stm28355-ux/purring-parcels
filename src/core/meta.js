@@ -1,7 +1,8 @@
 // 1回（1便）の外側：大猫のほしい重さ・見抜いた猫・連れ猫・開いた場所。ここも純粋な関数（state を書き換えない）。
 import { CATS, IDS, LIKE } from './cats.js';
 import { PLACES, makeBoard, fixedBoard } from './board.js';
-import { turn, best, total, closeBox } from './game.js';
+import { turn, best, total, closeBox, catMove, context } from './game.js';
+import { SEEDS } from './seeds.js';
 
 export const SAVE_VERSION = 1;
 export const KNOW = 3; // この回数、箱に入れると「見抜いた」（言い当てれば、その場で）
@@ -17,7 +18,8 @@ export const GOALS = [
   { w: 120000, slots: 7 },
   { w: 300000, slots: 7, end: true },
 ];
-export const BOXES = 5;
+export const BOXES = 4, BOXES0 = 6; // 1便の箱の数。最初の町だけ多い（始めはからぶりが多く、4つだと9歩ほどで尽きる）
+export const boxesOf = (place) => (place ? BOXES : BOXES0);
 export const LIMIT = 60;
 
 export const newMeta = (seed = 1) => ({ v: SAVE_VERSION, seed, runs: 0, goal: 0, fails: 0, caught: {}, seen: {}, best: {}, told: {}, missed: [], team: [], run: null, kind: null, place: 0, opened: {}, endRun: 0 });
@@ -38,11 +40,13 @@ const FIRST = {
   rows: ['.........', '..#...#..', '.........', '.........', '.#..#..#.', '.........'],
   p: [4, 3], cats: [['masa', 1, 2, 1], ['masa', 6, 2, 3]], boxes: 4, limit: 60,
 };
+export const SECOND = 46; // 2便目の盤：3匹を1つの箱に入れられる（21 は、まさむねの通る段にもちが来られず、とどかなかった）
 export function boardFor(m, place, team) {
-  const seed = m.seed * 131 + m.runs * 17 + place;
+  // 詰めがいのある盤だけを使う（tools/seeds.mjs で前もって測った物）。続けて同じ盤は出ない
+  const l = SEEDS[place], seed = l[(m.seed * 7 + m.runs * 11 + place * 3) % l.length];
   if (place === 0 && m.goal === 0) return { kind: 'first', run: fixedBoard(FIRST) };
-  if (place === 0 && !(m.opened.second)) return { kind: 'second', run: makeBoard({ place, seed: 21, wild: ['masa', 'mochi', 'mane'], team: [], boxes: BOXES, limit: LIMIT }) };
-  return { kind: 'free', run: makeBoard({ place, seed, wild: wildOf(place), team, boxes: BOXES, limit: LIMIT }) };
+  if (place === 0 && !(m.opened.second)) return { kind: 'second', run: makeBoard({ place, seed: SECOND, wild: ['masa', 'mochi', 'mane'], team: [], boxes: boxesOf(place), limit: LIMIT }) };
+  return { kind: 'free', run: makeBoard({ place, seed, wild: wildOf(place), team, boxes: boxesOf(place), limit: LIMIT }) };
 }
 export const fitTeam = (m, place, team) => team.filter((k, i) => known(m, k) && CATS[k].place !== place && team.indexOf(k) === i).slice(0, slots(m));
 
@@ -60,7 +64,16 @@ export const startNote = (m) => `始める:${m.place}:${m.seed}.${m.runs - 1}:${
 export function fromNote(t) { const [, place, sr, team, kind] = t.split(':'); const [seed, runs] = sr.split('.').map(Number); return boardFor({ seed, runs, goal: kind === 'first' ? 0 : 1, opened: kind === 'second' ? {} : { second: true } }, +place, team ? team.split(',') : []); }
 
 // 1歩。{ m, learned: [この1歩で見抜いた猫] }
-export const step = (m, dir, fresh = null) => after(m, turn(m.run, dir, fresh));
+export function step(m, dir, fresh = null) {
+  const run = turn(m.run, dir, fresh); if (run === m.run) return { m, learned: [] };
+  // まだ見抜いていない猫の記録に「この1歩で、ほかのどの癖ではないと分かったか」を添える
+  const cx = context(m.run, dir, fresh); const cats = run.cats.map((c) => {
+    const c0 = !known(m, c.k) && m.run.cats.find((q) => q.id === c.id); if (!c0 || !c.log?.length) return c;
+    const x = cx(c0), t = c.log[c.log.length - 1], no = IDS.filter((k) => { if (k === c.k) return false; const q = catMove(m.run, { ...c0, k }, x), e = q.path[q.path.length - 1] ?? [c0.x, c0.y]; return e[0] !== t.x || e[1] !== t.y; });
+    return { ...c, log: [...c.log.slice(0, -1), { ...t, no }] };
+  });
+  return after(m, { ...run, cats });
+}
 export const close = (m) => after(m, closeBox(m.run));
 function after(m, run) {
   if (run === m.run) return { m, learned: [] };
@@ -71,14 +84,24 @@ function after(m, run) {
   if (m.kind === 'first' && reached(n) && !run.over) n.run = { ...run, over: true }; // 最初の便は、とどいたら終わり
   return { m: n, learned };
 }
+// 今めざす重さ。この便でとどいた後は、次の段の重さ。{ w, got: この便でとどいた段の数 }
+export function wants(m) { const b = m.run ? best(m.run)?.w ?? 0 : 0; let w = ask(m), got = 0; while (w && b >= w) { got++; w = GOALS[m.goal + got]?.w ?? 0; } return { w, got }; }
 // 出荷した箱が、ほしい重さにとどいたか
 export const reached = (m) => { const a = ask(m), b = m.run && best(m.run); return !!(a && b && b.w >= a); };
 
 // 癖を言い当てる。当たれば、その場で見抜いて、箱が1つふえる。はずれたら、この便ではもう当てられない
-export const canGuess = (m, c) => !!c && !known(m, c.k) && !(m.missed ?? []).includes(c.k) && c.trail.length >= LOOK_STEPS;
+export const canGuess = (m, c) => !!c && !known(m, c.k) && !(m.missed ?? []).includes(c.k) && (c.log?.length ?? 0) >= LOOK_STEPS && choices(m, c).length === 3;
+// 3つの選択肢。はずれの2つは、見せる記録のどこかで「違う」と分かる癖だけ（答えは必ず1つに決まる）。まだ見抜いていない猫の癖を先に
+const ruled = (c, k) => (c.log ?? []).some((t) => t.no?.includes(k));
 export function choices(m, c) {
-  const l = LIKE[c.k], pick = [...l.filter((k) => !known(m, k)), ...l.filter((k) => known(m, k))].slice(0, 2);
-  const n = (m.seed * 31 + m.runs * 7 + IDS.indexOf(c.k) * 5) % 3; pick.splice(n, 0, c.k); return pick;
+  const n = (m.seed * 31 + m.runs * 7 + IDS.indexOf(c.k) * 5), like = LIKE[c.k], other = IDS.filter((k) => k !== c.k && !like.includes(k)); const turnBy = other.slice(n % other.length).concat(other.slice(0, n % other.length));
+  const fresh = (k) => !known(m, k), l = [...like.filter(fresh), ...turnBy.filter((k) => fresh(k) && CATS[k].place === CATS[c.k].place), ...turnBy.filter((k) => fresh(k) && CATS[k].place !== CATS[c.k].place), ...like, ...turnBy].filter((k, i, q) => q.indexOf(k) === i && ruled(c, k));
+  const pick = l.slice(0, 2); if (pick.length === 2) pick.splice(n % 3, 0, c.k); return pick;
+}
+// 札に見せる記録4枚：はずれの癖が「違う」と分かる1歩を必ず入れ、残りは新しい順。{ t, ago }
+export function evidence(m, c) {
+  const log = (c.log ?? []).map((t, i, l) => ({ t, ago: l.length - 1 - i })).reverse(); const must = choices(m, c).filter((k) => k !== c.k).map((k) => log.find((q) => q.t.no?.includes(k))).filter(Boolean);
+  return [...new Set([...must, ...log])].slice(0, 4).sort((p, q) => p.ago - q.ago);
 }
 export function guess(m, c, k) {
   if (!canGuess(m, c)) return { m, ok: false };

@@ -78,7 +78,7 @@ export const at = (x, y) => [x - (s.W - 1) / 2, y - (s.H - 1) / 2];
 // まだ見抜いていない猫の頭の上の「？」
 let qm = null; const qMat = () => (qm ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#4a3038'; g.beginPath(); g.arc(48, 44, 38, 0, 7); g.moveTo(36, 78); g.lineTo(48, 95); g.lineTo(60, 78); g.fill(); g.fillStyle = '#ffce3a'; g.beginPath(); g.arc(48, 44, 32, 0, 7); g.fill(); g.fillStyle = '#4a3038'; g.font = '900 52px "HGPSoeiKakugothicUB","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 48, 47); return new T.SpriteMaterial({ map: tex(c), depthTest: false, transparent: true }); })());
 // 同じマスに2匹いる時は、少しずらす
-function spread() { const m = new Map(); for (const c of s.cats) { const k = `${c.x},${c.y}`; m.set(k, [...(m.get(k) ?? []), c.id]); } for (const [, l] of m) l.forEach((id, i) => { const c = V.cats.get(id); if (c) c.off = l.length > 1 ? [(i - (l.length - 1) / 2) * 0.34, i % 2 ? 0.1 : -0.08] : [0, 0]; }); const p = `${s.p}`; const l = m.get(p); if (l) l.forEach((id) => { const c = V.cats.get(id); if (c) c.off = [0.3, -0.12]; }); }
+function spread() { const m = new Map(); for (const c of s.cats) { const k = `${c.x},${c.y}`; m.set(k, [...(m.get(k) ?? []), c.id]); } for (const [, l] of m) l.forEach((id, i) => { const c = V.cats.get(id); if (c) c.off = l.length > 1 ? [(i - (l.length - 1) / 2) * (l.length > 2 ? 0.36 : 0.5), i % 2 ? 0.12 : -0.1] : [0, 0]; }); const p = `${s.p}`; const l = m.get(p); if (l) l.forEach((id) => { const c = V.cats.get(id); if (c) c.off = [0.3, -0.12]; }); }
 
 // ---- 印（置く所・先の足あと・歩いたあと） ----
 let marks, pawMesh, hover;

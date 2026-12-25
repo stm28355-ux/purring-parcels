@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { turn, closeBox, canPlace, canStep, weigh, mult, best, foresee, OPEN_TURNS } from '../src/core/game.js';
-import { fixedBoard, makeBoard } from '../src/core/board.js';
+import { fixedBoard, makeBoard, rngOf } from '../src/core/board.js';
+import { SEEDS } from '../src/core/seeds.js';
+import { rollout } from '../tools/seeds.mjs';
 import { CATS, IDS, LIKE } from '../src/core/cats.js';
 import * as M from '../src/core/meta.js';
 import { apart } from '../src/core/audit.js';
@@ -79,3 +81,16 @@ test('何もせず切り上げた便では、ほしい重さは下がらない',
 test('始めの方の便で、箱が開いたまま2歩だれも入らなければ「閉める」を教える', () => {
   const s = turn(fixedBoard({ rows, p: [3, 4], cats: [['masa', 0, 0, 1], ['daruma', 6, 0, 1]], boxes: 5 }), 1, [1, 0]); const m = { ...M.newMeta(1), runs: 2, goal: 1, kind: 'free', run: s }; assert.ok(!nextTask(m).includes('閉める」')); const n = { ...m, run: turn(turn(s, 3), 1) }; assert.equal(n.run.boxes[0].t, OPEN_TURNS - 2); assert.ok(nextTask(n).includes('「閉める」')); assert.ok(!nextTask({ ...n, runs: 9 }).includes('「閉める」'));
 });
+
+test('言い当て：はずれの2つは、見せる記録のどこかで必ず「違う」と分かる。後の町でも、まだ見抜いていない猫の癖から出る', () => {
+  let asked = 0, fresh = 0, early = 0; for (let p = 0; p < 6; p++) for (let sd = 1; sd <= 6; sd++) {
+    let m = { ...M.newMeta(sd), runs: 5, goal: 7, opened: { first: true, second: true }, caught: Object.fromEntries(IDS.filter((k) => CATS[k].place < p).map((k) => [k, 3])) }; m = M.startRun(m, p, []); const r = rngOf(sd * 7 + p);
+    for (let i = 0; i < 14; i++) { const ds = [0, 1, 2, 3].filter((d) => canStep(m.run, d)); m = M.step(m, r.pick(ds)).m; for (const c of m.run.cats) { if (i === 3 && M.canGuess(m, c)) early++; if (!M.canGuess(m, c)) continue; asked++; const l = M.choices(m, c), ev = M.evidence(m, c); assert.equal(new Set(l).size, 3); assert.ok(l.includes(c.k)); assert.ok(ev.length >= 3 && ev.length <= 4); for (const k of l) if (k !== c.k) { assert.ok(ev.some((q) => q.t.no.includes(k)), `${c.k} と ${k}`); if (!M.known(m, k)) fresh++; } } }
+  }
+  assert.ok(asked > 800, String(asked)); assert.ok(fresh / asked / 2 > 0.8, `まだ見抜いていない猫の割合 ${fresh / asked / 2}`); assert.ok(early > 60, `4歩で当てられる猫 ${early}`);
+});
+test('盤：どの町の盤も、癖を知っていれば3匹以上を1つの箱に入れられる（2便目の盤は、ほぼいつも）', () => {
+  const r = rngOf(5); for (let p = 0; p < 6; p++) for (const sd of SEEDS[p].slice(0, 12)) { const s = makeBoard({ place: p, seed: sd, wild: M.wildOf(p), team: IDS.filter((k) => CATS[k].place < p).slice(0, p ? 2 : 0), boxes: 4, limit: 60 }); let n = 0; for (let i = 0; i < 25 && !n; i++) n += (rollout(s, r)?.cats.length ?? 0) >= 3; assert.ok(n, `町${p} 種${sd}`); }
+  const s = makeBoard({ place: 0, seed: M.SECOND, wild: ['masa', 'mochi', 'mane'], team: [], boxes: 6, limit: 60 }); let n = 0; for (let i = 0; i < 40; i++) n += rollout(s, r)?.w >= M.GOALS[1].w; assert.ok(n >= 32, String(n));
+});
+test('とどいた後は、次の段の重さをめざす', () => { const m = { ...M.newMeta(1), goal: 1, run: { shipped: [{ w: 900, cats: [] }] } }; assert.deepEqual(M.wants(m), { w: M.GOALS[2].w, got: 1 }); assert.deepEqual(M.wants({ ...m, run: { shipped: [] } }), { w: M.GOALS[1].w, got: 0 }); assert.equal(M.wants({ ...m, goal: 7, run: { shipped: [{ w: 9e5, cats: [] }] } }).w, 0); });

@@ -111,3 +111,7 @@ small { font-size: max(11px, .84em); }
 .fc small, .hole2 small { text-wrap: balance; line-height: 1.1; }
 @media (min-width: 1000px) { .pics { grid-template-columns: repeat(5, 1fr); } }
 .tag em, .tag b { color: #a8301f; }
+.floats .nn { background: #4a3340; color: #fff; font: 900 max(11px, calc(var(--u) * 1.15))/1 var(--head); padding: 2px 6px; border-radius: 9px; border: 1.5px solid #fff; }
+.reps figure:first-child:not(.nowf) { outline: none; } .reps figure:first-child:not(.nowf) b { color: #6b5a50; }
+@media (max-height: 500px), (max-width: 500px) { .slip:has(.gb) .reps, .slip:has(.gb) .key { display: none; } }
+@media (max-width: 500px) and (min-height: 600px) { .slip { bottom: 134px; } }
