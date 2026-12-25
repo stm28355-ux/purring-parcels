@@ -5,16 +5,16 @@ import { turn, best, total } from './game.js';
 
 export const SAVE_VERSION = 1;
 export const KNOW = 2; // この回数、箱に入れると「見抜いた」
-// 大猫が次にほしがる箱の重さ。届くと、次の場所と連れ猫の枠が1つ開く。最後の1つは、大猫が箱に入る
+// 大猫が次にほしがる箱の重さ。届くと、次の場所と連れ猫の枠（slots は、その段が済んだ後の枠の数）が開く。最後の1つは、大猫が箱に入る
 export const GOALS = [
-  { w: 400 },
-  { w: 800, place: 1 },
-  { w: 1800, place: 2 },
-  { w: 5000, place: 3 },
-  { w: 10000, place: 4 },
-  { w: 20000, place: 5 },
-  { w: 50000, slot: true },
-  { w: 200000, end: true },
+  { w: 400, slots: 0 },
+  { w: 800, place: 1, slots: 2 },
+  { w: 1800, place: 2, slots: 3 },
+  { w: 5000, place: 3, slots: 4 },
+  { w: 12000, place: 4, slots: 5 },
+  { w: 25000, place: 5, slots: 6 },
+  { w: 60000, slots: 7 },
+  { w: 250000, slots: 7, end: true },
 ];
 export const BOXES = 5;
 export const LIMIT = 60;
@@ -24,7 +24,7 @@ export const known = (m, k) => (m.caught[k] ?? 0) >= KNOW;
 export const knownList = (m) => IDS.filter((k) => known(m, k));
 export const isOpen = (m, p) => p === 0 || GOALS.findIndex((g) => g.place === p) < m.goal;
 export const openPlaces = (m) => PLACES.map((_, i) => i).filter((i) => isOpen(m, i));
-export const slots = (m) => GOALS.slice(0, m.goal).filter((g) => g.place || g.slot).length;
+export const slots = (m) => GOALS[m.goal - 1]?.slots ?? 0;
 export const wildOf = (p) => IDS.filter((k) => CATS[k].place === p);
 export const nextGoal = (m) => GOALS[m.goal] ?? null;
 // 今ほしい重さ。同じ段で2便とどかないと、大猫はおなかがすいて、少し軽い箱でもよくなる（下は4割まで）

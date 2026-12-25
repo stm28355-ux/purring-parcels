@@ -57,7 +57,7 @@ test('どの2匹も、でたらめに歩けば違う動きが見える', () => {
 
 test('進み：2回入れると見抜き、重さがとどくと場所と枠が開く', () => {
   let m = M.startRun(M.newMeta(1), 0, []); assert.equal(m.kind, 'first'); assert.equal(M.slots(m), 0); const l = []; for (let i = 0; i < 60 && !m.run.over; i++) { const f = foresee(m.run, -1).find((q) => q.path.length && canPlace(m.run, ...q.path[0])); const r = M.step(m, -1, !m.run.boxes.length && f ? f.path[0] : null); l.push(...r.learned); m = r.m; }
-  assert.deepEqual(l, ['masa']); const f = M.finish(m); assert.equal(f.res.up, true); assert.equal(f.m.goal, 1); assert.equal(M.isOpen(f.m, 1), false); const g = M.finish({ ...f.m, place: 0, run: { shipped: [{ cats: ['masa', 'mochi', 'mane'], w: 1280 }] } }); assert.equal(M.isOpen(g.m, 1), true); assert.equal(M.slots(g.m), 1);
+  assert.deepEqual(l, ['masa']); const f = M.finish(m); assert.equal(f.res.up, true); assert.equal(f.m.goal, 1); assert.equal(M.isOpen(f.m, 1), false); const g = M.finish({ ...f.m, place: 0, run: { shipped: [{ cats: ['masa', 'mochi', 'mane'], w: 1280 }] } }); assert.equal(M.isOpen(g.m, 1), true); assert.equal(M.slots(g.m), 2);
 });
 test('とどかない便が続くと、ほしい重さが下がる（下は4割）', () => { const m = { ...M.newMeta(1), goal: 3 }; assert.equal(M.ask(m), 5000); assert.equal(M.ask({ ...m, fails: 1 }), 5000); assert.equal(M.ask({ ...m, fails: 2 }), 4000); assert.equal(M.ask({ ...m, fails: 30 }), 2000); });
-test('連れ猫：見抜いた猫だけ・その場所の猫は除く・枠まで', () => { const m = { ...M.newMeta(1), goal: 3, caught: { masa: 2, mochi: 2, bibi: 1, guru: 2, mane: 3 } }; assert.deepEqual(M.fitTeam(m, 1, ['masa', 'guru', 'bibi', 'mochi', 'mane']), ['masa', 'mochi']); });
+test('連れ猫：見抜いた猫だけ・その場所の猫は除く・枠まで', () => { const m = { ...M.newMeta(1), goal: 2, caught: { masa: 2, mochi: 2, bibi: 1, guru: 2, mane: 3 } }; assert.deepEqual(M.fitTeam(m, 1, ['masa', 'guru', 'bibi', 'mochi', 'mane']), ['masa', 'mochi']); });

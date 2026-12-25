@@ -96,7 +96,7 @@ scene('full', '9匹つめた箱', () => { const team = ['koe', 'futa', 'taishi',
 scene('town', '行き先えらび（始めの方）', () => { m = base({ runs: 5, goal: 2, caught: know(upto(1), { bibi: 1 }), seen: know(upto(1), { bibi: 1, guru: 1 }), team: ['mane'], best: { 0: { w: 1360, cats: ['masa', 'mane', 'ama'] } }, place: 1 }); return toTown; });
 scene('townall', '行き先えらび（終わりの方）', () => { m = base({ runs: 35, goal: 7, caught: know(IDS), seen: know(IDS), team: ['koe', 'futa', 'taishi', 'kei', 'kira', 'ikio'], best: Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [i, { w: 1360 * 9 ** i / (i + 1) | 0, cats: IDS.slice(0, 3 + i) }])), place: 2 }); return toTown; });
 const showRes = (o, b, up = {}) => { m = base({ runs: 6, goal: 2, caught: know(upto(1)), seen: know(upto(2)), place: 1, ...o }); return async () => { res = { place: m.place, best: b, total: 0, shipped: [{ cats: ['bibi'], w: 150 }, b].filter(Boolean), up: false, got: [], rec: true, was: 0, goal: null, ask: 1800, end: false, ...up }; show('result'); await drawResult(m, res, { instant: true }); }; };
-scene('good', 'とどいた', () => showRes({}, { cats: ['bibi', 'guru', 'mane'], w: 1680 * 2 }, { up: true, got: M.GOALS.slice(2, 3) }));
+scene('good', 'とどいた', () => showRes({ goal: 3 }, { cats: ['bibi', 'guru', 'mane'], w: 1680 * 2 }, { up: true, got: M.GOALS.slice(2, 3) }));
 scene('bad', 'まだとどかない', () => showRes({ fails: 3 }, { cats: ['masa', 'mochi'], w: 400 }));
 scene('zero', '1匹も入らなかった', () => showRes({}, null));
 scene('ending', '終わり', () => { m = base({ runs: 31, goal: 8, caught: know(IDS), seen: know(IDS), endRun: 31 }); rec = { counts: { cat: 210, run: 31 }, max: { w: 416000, n: 8 }, playSec: 3900, laps: [] }; return ending; });
