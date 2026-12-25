@@ -14,6 +14,7 @@
 |---|---|---|
 | 猫（癖は全部ちがう。乱数なし） | 24匹 | `src/core/cats.js` |
 | 町（床のしかけ：ぬれた床・土管・坂・荷台のベルト） | 6 | `src/core/board.js` |
+| 盤（測って選んだ種。町ごと） | 47 × 6 | `src/core/seeds.js` |
 | 大猫のほしい重さ（段） | 8 | `src/core/meta.js` |
 | 猫・置き物・切り抜きの町の絵（コードで描く） | 猫24・置き物17・切り抜き20 | `src/gfx/` |
 | 曲と音（その場で作る） | 曲4・音21 | `src/ui/sounds.js` |
@@ -28,6 +29,7 @@
 | `npm run serve` | 確かめ用のサーバー（http://localhost:5300/、`?test=場面名`） |
 | `node tools/career.mjs 16 考える人` | 始めから終わりまで通すボット（9人。人ごとの便の数） |
 | `node tools/dist.mjs 場所 連れの数` | 一番重い箱の分布 |
+| `node tools/seeds.mjs --part 0/1 記録.json` → `--merge 記録.json` | 盤の良し悪しを測り、使う盤の種を `src/core/seeds.js` に書く |
 | `node tools/bot.mjs --effects` ／ `--mono 記録.json` | 書いてある得の比／単調さの記録 |
 | `node tools/replay.mjs <記録.json>` | 遊んだ人の便を、記録から丸ごと組み立て直す |
 | `npm run check` | 本物の押し方で、始まりから終わりまで通す |
