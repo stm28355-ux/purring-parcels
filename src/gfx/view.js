@@ -206,3 +206,6 @@ export async function nushiShot(ex = 0, { w = 420, h = 320, box = null } = {}) {
   sc.add(g); cm.aspect = w / h; if (box) { cm.position.set(0, 1.6, 17.5); cm.lookAt(0, -0.55, 0); } else { cm.position.set(0, 0.3, 9.2); cm.lookAt(0, 0.12, 0); } cm.far = 40; cm.updateProjectionMatrix(); r.setSize(w, h, false); r.render(sc, cm); const u = r.domElement.toDataURL(); sc.remove(g); cs.forEach((c) => c.dispose()); nushi.m.userData.u.uEx.value = old; cm.aspect = 1; cm.updateProjectionMatrix(); return u;
 }
 export { IDS };
+export const stats = () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, geo: R.info.memory.geometries, tex: R.info.memory.textures });
+// 重いパソコン・スマホでは、絵の細かさを1段ずつ下げる（下げられたら true）
+export function lighter() { const p = R.getPixelRatio(); if (p > 1) { R.setPixelRatio(1); resize(); return true; } if (p > 0.72) { R.setPixelRatio(0.7); resize(); return true; } return false; }

@@ -1,28 +1,19 @@
-// 通しのボットを何回か回し、遊びの区切りごとの手数を出す。--mono <ファイル> で単調さの記録も書く。
-// node tools/bot.mjs [--seeds 10] [--mono <scratchpad>/mono.json]
+// 書いてある得の比と、単調さの記録。node tools/bot.mjs [--mono <scratchpad>/mono.json] [--effects]
 // 単調さは：node ~/.claude/skills/game-build/道具/単調さ.mjs <scratchpad>/mono.json
 import { writeFileSync } from 'node:fs';
-import { PLAYERS, playThrough } from '../src/core/bot.js';
-import { SEGMENT } from '../src/core/game.js';
-
-const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const seeds = Number(arg('--seeds', 10));
-const mono = arg('--mono', null);
-
-// 人のまねのボットを並べる。docs/plan.md の「人のまねのボット」に写す
-for (const who of Object.keys(PLAYERS)) {
-  const rs = Array.from({ length: seeds }, (_, i) => playThrough(i + 1, 100, who));
-  const mid = (k) => rs.map((r) => r[k]).sort((a, b) => a - b)[Math.floor(rs.length / 2)];
-  console.log(`${who}：終わりまで ${rs.filter((r) => r.over).length}/${seeds} 回、真ん中の値 ${mid('turns')} 手・${mid('pts')} 点`);
+import { makeBoard, rngOf } from '../src/core/board.js'; import { CATS, IDS } from '../src/core/cats.js'; import { human, expert, play, career, PLAYERS } from '../src/core/bot.js'; import * as M from '../src/core/meta.js';
+const args = process.argv.slice(2), arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+if (arg('--mono')) {
+  const segs = M.GOALS.map((g, i) => ({ name: `段${i + 1}（${g.w}もふ）`, actions: {} }));
+  for (let seed = 1; seed <= 12; seed++) { career(seed, '考える人', 45, (m, stage) => { const a = segs[stage].actions; const add = (k, n = 1) => { a[k] = (a[k] ?? 0) + n; }; const w = m.run; for (const b of w.shipped) { b.cats.forEach((k, i) => add(`${i ? '呼びよせる' : '当てる'}:${CATS[k].name}`)); } add('歩いて形を直す', Math.round(w.turns / 8)); if (m.team.length) add(`連れ猫をえらぶ:${m.team.length}匹`); add(`床:${m.place}`); }); }
+  writeFileSync(arg('--mono'), JSON.stringify({ game: '箱ねこ便 Purring Parcels', unit: '段', segments: segs })); console.log(arg('--mono'));
 }
-
-const runs = Array.from({ length: seeds }, (_, i) => playThrough(i + 1));
-const most = runs.reduce((a, r) => (r.segs.length > a.length ? r.segs : a), []); // 終わりの早い回もあるので、一番長い回に合わせる
-const segs = most.map((g, i) => ({ name: g.name, turns: runs.reduce((a, r) => a + (r.segs[i]?.turns ?? 0), 0) / seeds, actions: {} }));
-for (const r of runs) r.segs.forEach((g, i) => { for (const [k, v] of Object.entries(g.actions)) segs[i].actions[k] = (segs[i].actions[k] ?? 0) + v; });
-console.log(`通し ${seeds} 回：終わりまで ${runs.filter((r) => r.over).length} 回、平均 ${(runs.reduce((a, r) => a + r.turns, 0) / seeds).toFixed(1)} 手`);
-for (const g of segs) console.log(`  ${g.name}  ${g.turns.toFixed(1)} 手  ${Object.entries(g.actions).map(([k, v]) => `${k} ${v}`).join('・')}`);
-if (mono) {
-  writeFileSync(mono, JSON.stringify({ game: '箱ねこ便 Purring Parcels', unit: SEGMENT, segments: segs.map(({ name, actions }) => ({ name, actions })) }, null, 1));
-  console.log(`単調さの記録：${mono}`);
+if (args.includes('--effects')) {
+  const run = (place, team, ks, P, n = 60) => mean(Array.from({ length: n }, (_, i) => { const r = rngOf(i * 13 + 5); const b = makeBoard({ place, seed: i + 1, wild: M.wildOf(place), team, boxes: 5, limit: 60 }); return play(b, human(ks, r, P), 62).best?.w ?? 0; })); const P = PLAYERS['考える人'], all = () => true; const T = ['mane', 'mochi', 'daruma'];
+  const row = (t, w, a, b) => console.log(`| ${t} | ${w} | ×${(a / b).toFixed(1)} |`);
+  const base = run(3, T, all, P); row('1匹ふえるごとに2倍（同じ箱に詰める）', '開いた箱へ呼びよせる人 ÷ 呼びよせない人（さかみち・連れ3匹）', base, run(3, T, all, { ...P, look: 0, wait: 0 }));
+  row('連れ猫は、数が多いほど重い箱', '連れ3匹 ÷ 0匹（さかみち）', base, run(3, [], all, P)); row('見抜いた猫は行き先が見える', '全部見抜いている ÷ 半分だけ（さかみち・連れ3匹）', base, run(3, T, (c) => ['mane', 'mochi', 'daruma', 'ato'].includes(c.k), P));
+  row('床：ぬれた床', 'ふろや通り 有り ÷ 無し', run(1, T, all, P), (() => { const f = mean(Array.from({ length: 60 }, (_, i) => { const r = rngOf(i * 13 + 5); const b = makeBoard({ place: 1, seed: i + 1, wild: M.wildOf(1), team: T, boxes: 5, limit: 60 }); return play({ ...b, cells: b.cells.map((l) => l.replaceAll('~', '.')) }, human(all, r, P), 62).best?.w ?? 0; })); return f; })());
+  for (const [n, p, re] of [['坂', 3, /[<>^v]/g], ['ベルト', 4, /[{}]/g], ['土管', 2, /A/g]]) row(`床：${n}`, '有り ÷ 無し', run(p, T, all, P), mean(Array.from({ length: 60 }, (_, i) => { const r = rngOf(i * 13 + 5); const b = makeBoard({ place: p, seed: i + 1, wild: M.wildOf(p), team: T.filter((k) => CATS[k].place !== p), boxes: 5, limit: 60 }); return play({ ...b, cells: b.cells.map((l) => l.replaceAll(re, '.')) }, human(all, r, P), 62).best?.w ?? 0; })));
 }

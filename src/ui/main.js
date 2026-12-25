@@ -113,8 +113,8 @@ if (after) await after(); else if (pending) go(); else if (m.run) { await V.need
 if (!TEST) startPlaylog();
 window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
 window.__g = { get m() { return m; }, set m(v) { m = v; }, V, Run, M, foresee };
-let saveIn = 5000, warm = 0;
+let saveIn = 5000, warm = 0, slow = 0, seen = 0;
 loop((dt) => {
-  if (document.hidden) return; const sc = document.body.dataset.screen; if (sc !== 'title') rec.playSec += dt / 1000; Run.tick(dt / 1000); if (!$('run').hidden || titleOn()) { V.update(dt); V.draw(); }
+  if (document.hidden) return; const sc = document.body.dataset.screen; if (sc !== 'title') rec.playSec += dt / 1000; Run.tick(dt / 1000); if (!$('run').hidden || titleOn()) { V.update(dt); V.draw(); seen++; if (seen > 90 && dt < 400) { slow = slow * 0.97 + dt * 0.03; if (slow > 30 && V.lighter()) { slow = 0; seen = 0; } } }
   if (warm < 2) { warm++; if (warm === 2) window.__ready = true; } saveIn -= dt; if (saveIn <= 0) { saveIn = 5000; if (!TEST) saveRecords(rec); }
 });

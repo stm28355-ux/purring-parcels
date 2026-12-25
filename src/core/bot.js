@@ -103,7 +103,7 @@ const reachTeam = (m, place, how, r) => {
   const byW = [...l].sort((a, b) => CATS[b].w - CATS[a].w);
   return (how === 'light' ? byW.reverse() : byW).slice(0, M.slots(m));
 };
-export function career(seed, who, max = 60) {
+export function career(seed, who, max = 60, watch = null) {
   const P = PLAYERS[who], r = rngOf(seed * 97 + 5);
   let m = M.newMeta(seed);
   const per = M.GOALS.map(() => 0); let steps = 0;
@@ -120,7 +120,7 @@ export function career(seed, who, max = 60) {
     const ks = (c) => M.known(m, c.k) || (at.get(c.id) ?? 999) <= m.run.turns;
     const bot = P.plan ? expert(ks, { depth: P.look, patience: P.wait }) : P.blind || (P.blind0 && !m.run.cats.some(ks)) ? blind(r) : human(ks, r, P);
     for (let i = 0; i < 80 && !m.run.over; i++) { const a = bot(m.run); let q = M.step(m, a.dir ?? -1, a.box); if (q.m === m) q = M.step(m, [0, 1, 2, 3, -1].find((d) => canStep(m.run, d)) ?? -1); m = q.m; steps++; if (P.again && m.run.shipped.length && (best(m.run)?.cats.length ?? 0) < 3 && M.knownList(m).length > 6) break; }
-    const f = M.finish(m); const h = (hist[place] ??= { n: 0, w: 0 }); h.n++; h.w += f.res.best?.w ?? 0; log.push([place, f.res.best?.w ?? 0, f.res.best?.cats.length ?? 0]); m = f.m;
+    watch?.(m, m.goal); const f = M.finish(m); const h = (hist[place] ??= { n: 0, w: 0 }); h.n++; h.w += f.res.best?.w ?? 0; log.push([place, f.res.best?.w ?? 0, f.res.best?.cats.length ?? 0]); m = f.m;
   }
   return { end: M.cleared(m), runs: m.runs, steps, per, known: M.knownList(m).length, log };
 }
