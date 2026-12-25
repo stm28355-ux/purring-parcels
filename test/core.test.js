@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { turn, closeBox, canPlace, canStep, weigh, mult, best, foresee, OPEN_TURNS } from '../src/core/game.js';
+import { turn, closeBox, canPlace, canStep, weigh, mult, best, foresee, solid, OPEN_TURNS } from '../src/core/game.js';
 import { fixedBoard, makeBoard, rngOf } from '../src/core/board.js';
+import { mofuN, lack } from '../src/core/mofu.js';
 import { SEEDS } from '../src/core/seeds.js';
 import { rollout } from '../tools/seeds.mjs';
-import { CATS, IDS, LIKE } from '../src/core/cats.js';
+import { CATS, DIRS, IDS, LIKE } from '../src/core/cats.js';
 import * as M from '../src/core/meta.js';
 import { apart } from '../src/core/audit.js';
 import { nextTask } from '../src/core/hint.js';
@@ -94,3 +95,19 @@ test('盤：どの町の盤も、癖を知っていれば3匹以上を1つの箱
   const s = makeBoard({ place: 0, seed: M.SECOND, wild: ['masa', 'mochi', 'mane'], team: [], boxes: 6, limit: 60 }); let n = 0; for (let i = 0; i < 40; i++) n += rollout(s, r)?.w >= M.GOALS[1].w; assert.ok(n >= 32, String(n));
 });
 test('とどいた後は、次の段の重さをめざす', () => { const m = { ...M.newMeta(1), goal: 1, run: { shipped: [{ w: 900, cats: [] }] } }; assert.deepEqual(M.wants(m), { w: M.GOALS[2].w, got: 1 }); assert.deepEqual(M.wants({ ...m, run: { shipped: [] } }), { w: M.GOALS[1].w, got: 0 }); assert.equal(M.wants({ ...m, goal: 7, run: { shipped: [{ w: 9e5, cats: [] }] } }).w, 0); });
+
+test('詰み：びび・まわりみち・けいまは、どのマスにいても、きみが重なればとび出す（全部の盤）', () => {
+  for (const k of ['bibi', 'mawa', 'kei']) { const p = CATS[k].place; let n = 0; for (const sd of SEEDS[p]) { const s0 = makeBoard({ place: p, seed: sd, wild: M.wildOf(p), team: [], boxes: 4, limit: 60 });
+    for (let y = 0; y < s0.H; y++) for (let x = 0; x < s0.W; x++) { if (solid(s0, x, y)) continue; for (let d = 0; d < 4; d++) { const q = [x - DIRS[d][0], y - DIRS[d][1]]; if (solid(s0, ...q)) continue; const s = { ...s0, p: q, cats: [{ id: 1, k, x, y, d: 1, m: 1, trail: [], log: [] }] }; const e = turn(s, d).cats[0]; n++; assert.ok(e.x !== x || e.y !== y, `${CATS[k].name} 種${sd} ${x},${y} 向き${d}`); } } }
+    assert.ok(n > 5000, String(n)); }
+});
+test('詰み：すみのびびを、重なって箱へ追いこめる', () => { const s0 = fixedBoard({ rows: ['.....', '.....', '.....'], p: [1, 0], cats: [['bibi', 0, 0, 1]], boxes: 3, limit: 60 }); const s = turn(s0, 3, [0, 1]); assert.deepEqual(s.shipped[0].cats, ['bibi']); });
+test('もふの書き方：とどいていない重さが、ほしい重さと同じ字にならない（人の9便目 19,840 と 2万）', () => {
+  assert.equal(mofuN(19840), '1.9万'); assert.equal(mofuN(20000), '2万'); assert.equal(mofuN(9999), '9,999'); assert.equal(mofuN(299999), '29.9万'); assert.equal(mofuN(1234567), '123.4万'); assert.equal(lack(160), '160もふ'); assert.equal(lack(12010), '1.3万もふ');
+  for (let g = 0; g < M.GOALS.length; g++) for (let fails = 0; fails < 14; fails++) { const a = M.ask({ goal: g, fails }); assert.notEqual(mofuN(a - 10), mofuN(a), `${a}`); assert.ok(Math.abs(parseFloat(mofuN(a).replace(',', '')) * (a >= 10000 ? 10000 : 1) - a) < 1e-6, `${a} は ${mofuN(a)} と書かれる`); }
+});
+
+test('案内：角で4歩動けないびびにだけ「同じマスへ歩く」と出る', () => {
+  const still = Array.from({ length: 4 }, () => ({ to: [0, 0] })), m = { ...M.newMeta(1), runs: 5, goal: 2, opened: { first: true, second: true }, kind: 'free', place: 1 }; const at = (k, x, y, log = still) => ({ ...m, run: { ...fixedBoard({ rows: ['.....', '.....', '.....'], p: [3, 1], cats: [[k, x, y, 1]], boxes: 3, limit: 60 }), turns: 6, cats: [{ id: 0, k, x, y, d: 1, m: 1, trail: [], log }] } });
+  assert.match(nextTask(at('bibi', 0, 0)), /同じマスへ/); assert.match(nextTask({ ...at('bibi', 0, 0), caught: { bibi: 3 } }), /びびが動けない/); assert.doesNotMatch(nextTask(at('bibi', 0, 1)), /同じマスへ/); assert.doesNotMatch(nextTask(at('mawa', 0, 0)), /同じマスへ/); assert.doesNotMatch(nextTask(at('bibi', 0, 0, still.slice(1))), /同じマスへ/);
+});

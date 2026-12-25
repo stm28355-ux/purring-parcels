@@ -22,6 +22,5 @@ export function time(sec) {
 
 // 名前と説明：「名前：説明」。補足は説明の後ろに「。補足」で（名前の隣にかっこで付けない）
 export const line = (name, desc, note = '') => `${name}：${desc}${note ? `。${note}` : ''}`;
-// もふ：1万からは「○万」。1.2万のように小数1けた、10万からは整数
-export const mofuN = (n) => (n < 10000 ? num(n) : n < 100000 ? `${+(n / 10000).toFixed(1)}万` : `${num(Math.floor(n / 10000))}万`);
-export const mofu = (n) => `${mofuN(n)}もふ`;
+// もふの書き方は心臓部と同じ物（案内の文も使う）
+export { mofuN, mofu, lack } from '../core/mofu.js';

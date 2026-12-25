@@ -67,3 +67,11 @@ export function scene2(W, H, list, u = 34) {
   }
   return `${o}</svg>`;
 }
+
+// 残りの箱：下から 4・3・2・1 と積んだ段ボール箱
+export function boxPile(n) {
+  const c = Math.min(10, Math.max(0, n)), base = c > 6 ? 4 : 3, W = 32, H = 24, D = 7; let o = '', left = c, y = 0;
+  const one = (x, yy) => `<g transform="translate(${x} ${yy})"><path d="M0 ${D} L${D} 0 H${W + D - 2} L${W} ${D}Z" fill="#f3d6a4"/><path d="M${W} ${D} L${W + D - 2} 0 V${H - D} L${W} ${H}Z" fill="#b47d42"/><path d="M0 ${D} H${W} V${H + 1} H0Z" fill="#dba968"/><path d="M${W / 2 - 4} ${D} L${W / 2 + 2} 0 H${W / 2 + 9} L${W / 2 + 4} ${D} V${D + 6} H${W / 2 - 4}Z" fill="#fff3d6"/><path d="M0 ${D} L${D} 0 H${W + D - 2} V${H - D} L${W} ${H + 1} H0Z M0 ${D} H${W} V${H} M${W} ${D} L${W + D - 2} 0" fill="none" stroke="#4a3038" stroke-width="2" stroke-linejoin="round"/><g fill="#a3341f"><circle cx="7" cy="${H - 3.4}" r="2.1"/><circle cx="4.2" cy="${H - 6.6}" r="1"/><circle cx="7" cy="${H - 7.6}" r="1"/><circle cx="9.8" cy="${H - 6.6}" r="1"/></g></g>`;
+  for (let row = base; left > 0; row--) { const k = Math.min(row, left); for (let i = 0; i < k; i++) o += one(2 + (base - row) * (W / 2) + i * W, -y); left -= k; y += H - D + 1; }
+  const rows = base, h = rows * (H - D + 1) + D + 3; return `<svg viewBox="0 ${H + 3 - h} ${base * W + D + 2} ${h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${o}</svg>`;
+}

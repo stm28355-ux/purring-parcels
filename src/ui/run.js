@@ -5,7 +5,7 @@ import { canStep, canPlace, foresee, weigh, mult, best, cellAt, OPEN_TURNS } fro
 import { CATS, IDS } from '../core/cats.js';
 import { nextTask } from '../core/hint.js';
 import { DIRS } from '../core/cats.js';
-import { ARROW, boxIcon, truckIcon, replay, wayChip, pawIcon, catName } from './art.js';
+import { ARROW, boxIcon, boxPile, truckIcon, replay, wayChip, pawIcon, catName } from './art.js';
 import { mofu, mofuN } from './format.js';
 import { face, fillFaces } from './town.js';
 import { play } from './audio.js';
@@ -83,8 +83,8 @@ function line() { const t = ui.msgT > 0 ? ui.msg : m?.run ? nextTask(m, ui) : ''
 export function refresh() {
   if (!m?.run) return; V.setSel(ui.sel); const s = m.run, wt = M.wants(m), ask = wt.w || (wt.got ? M.GOALS[m.goal + wt.got - 1]?.w : 0), b = best(s); line();
   const ob = s.boxes[0], ow = ob ? weigh(ob.cats) : 0, hit = ask && (ow >= ask || (b && b.w >= ask)); if (hit && !ui.hit) { play('nushi'); V.setNushi({ ex: 4, hold: 2 }); } ui.hit = hit; $.querySelector('.bubble').classList.toggle('hit', !!hit);
-  $.querySelector('.bubble').innerHTML = ask ? `<small>${hit ? 'それにゃ！' : wt.got ? '次にほしい箱' : 'ほしい箱'}</small><b>${mofu(ask)}</b><small class="now ${hit ? 'ok' : ''}">${ow ? `いまの箱 ${mofu(ow)}` : b ? (b.w >= ask ? `${mofu(b.w)} とどいた！` : `いま一番 ${mofu(b.w)}`) : '1匹ふえるごとに2倍'}</small><i class="bar"><u style="width:${Math.round(100 * Math.min(1, Math.max(0, Math.log((Math.max(ow, b?.w ?? 0) || 50) / 50) / Math.log(ask / 50))))}%"></u></i>` : `<small>ここの最高</small><b>${mofu(m.best[m.place]?.w ?? 0)}</b><small class="now">${b ? `いま一番 ${mofu(b.w)}` : 'もっと重く'}</small>`;
-  $.querySelector('.stack b').textContent = `${s.left}`; const n = s.left - (ui.ghost ? 1 : 0); $.querySelector('.pile').innerHTML = Array.from({ length: Math.max(0, n) }, (_, i) => `<i style="bottom:${i * 9}px;left:${(i % 2) * 5}px"></i>`).join('');
+  $.querySelector('.bubble').innerHTML = ask ? `<small>${hit ? 'それにゃ！' : wt.got ? '次にほしい箱' : 'ほしい箱'}</small><b>${mofu(ask)}</b><small class="now ${hit ? 'ok' : ''}">${ow ? `いまの箱 ${mofu(ow)}` : b ? (b.w >= ask ? `${mofu(b.w)} とどいた！` : `いま一番 ${mofu(b.w)}`) : '1匹ふえるごとに2倍'}</small><i class="bar"><u style="width:${Math.round(100 * Math.min(Math.max(ow, b?.w ?? 0) < ask ? 0.94 : 1, Math.max(0, Math.log((Math.max(ow, b?.w ?? 0) || 50) / 50) / Math.log(ask / 50))))}%"></u></i>` : `<small>ここの最高</small><b>${mofu(m.best[m.place]?.w ?? 0)}</b><small class="now">${b ? `いま一番 ${mofu(b.w)}` : 'もっと重く'}</small>`;
+  $.querySelector('.stack b').textContent = `${s.left}`; const n = s.left - (ui.ghost ? 1 : 0); const pile = $.querySelector('.pile'); if (pile.dataset.n !== String(n)) { pile.dataset.n = n; pile.innerHTML = boxPile(n); }
   $.querySelector('.ships2').innerHTML = s.shipped.map((q) => `<div class="stub ${q === b ? 'top' : ''}">${boxIcon(24)}<span>${q.cats.length}匹</span><b>${mofu(q.w)}</b></div>`).join('');
   const left = Math.max(0, s.limit - s.turns), rd = $.querySelector('.road'); rd.querySelector('.truck').style.left = `${(1 - left / s.limit) * 86}%`; rd.querySelector('b').textContent = `あと${left}歩`; rd.classList.toggle('soon', left <= 10);
   for (const d of [0, 1, 2, 3, -1]) $.querySelector(`.pad .d${d < 0 ? 'w' : d}`).classList.toggle('stop', !canStep(s, d, ui.ghost)); drawSlip(); cross(); showForesee(); floats();

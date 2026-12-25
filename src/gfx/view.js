@@ -17,7 +17,7 @@ const PROP_INK = inkMat(0.014);
 
 export async function init(canvas, { low = false } = {}) {
   V.low = low; R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(Math.min(low ? 1 : 2, devicePixelRatio || 1));
-  scene = new T.Scene(); scene.background = new T.Color('#f2dcb8'); cam = new T.PerspectiveCamera(24, 1, 1, 120);
+  scene = new T.Scene(); scene.background = new T.Color('#93b4c8'); cam = new T.PerspectiveCamera(24, 1, 1, 120);
   V.hemi = new T.HemisphereLight('#fff8ee', '#b3a0cc', 1.75); scene.add(V.hemi); sun = new T.DirectionalLight('#fff1d6', 2.5); sun.position.set(-5, 11, 6.5); sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; scene.add(sun, sun.target);
   stage = new T.Group(); actors = new T.Group(); scene.add(stage, actors);
   await Promise.all([load('kid', 'kid'), load('nushi', 'head'), load('nushi', 'paw')]);
@@ -27,8 +27,9 @@ export const need = (list, place) => Promise.all([...list.map((k) => load('cat',
 
 // ---- 部屋と大猫 ----
 function makeRoom() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#e8c08e'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#e3b983' : '#ecc797'; g.fillRect(0, i * 171, 1024, 171); g.fillStyle = 'rgba(150,95,50,.35)'; g.fillRect(0, i * 171, 1024, 3); for (let k = 0; k < 22; k++) { g.strokeStyle = 'rgba(160,105,60,.16)'; g.lineWidth = 2; g.beginPath(); const y = i * 171 + 12 + k * 7.4; g.moveTo(0, y); g.bezierCurveTo(300, y + Math.sin(k + i) * 9, 700, y - Math.cos(k * 2) * 9, 1024, y); g.stroke(); } }
-  const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 3); const f = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshToonMaterial({ map: t })); f.rotation.x = -Math.PI / 2; f.position.y = -0.12; f.receiveShadow = true; scene.add(f);
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); const col = ['#8fb0c6', '#9bbacd', '#86a8c0'];
+  for (let i = 0; i < 8; i++) { let x = -((i * 397) % 512); for (let k = 0; x < 1024; k++) { g.fillStyle = col[(i * 2 + k) % 3]; g.fillRect(x, i * 128, 512, 128); g.strokeStyle = 'rgba(60,95,125,.16)'; g.lineWidth = 3; for (let q = 1; q < 5; q++) { const y = i * 128 + q * 25; g.beginPath(); g.moveTo(x + 8, y); g.bezierCurveTo(x + 170, y + 9 * Math.sin(i + q), x + 340, y - 9 * Math.cos(q * 2 + k), x + 504, y); g.stroke(); } g.fillStyle = 'rgba(50,80,110,.45)'; g.fillRect(x, i * 128, 5, 128); x += 512; } g.fillStyle = 'rgba(50,80,110,.45)'; g.fillRect(0, i * 128, 1024, 6); }
+  const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(8, 8); const f = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshToonMaterial({ map: t })); f.rotation.x = -Math.PI / 2; f.position.y = -0.12; f.receiveShadow = true; scene.add(f);
 }
 function makeNushi() {
   const geo = got('nushi', 'head'); const L = { ...LOOK.mawa, base: '#9fb0cc', eye: '#ffb52e', shape: 'big', light: '#ffffff' };
