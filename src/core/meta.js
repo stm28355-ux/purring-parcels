@@ -1,0 +1,78 @@
+// 1回（1便）の外側：大猫のほしい重さ・見抜いた猫・連れ猫・開いた場所。ここも純粋な関数（state を書き換えない）。
+import { CATS, IDS } from './cats.js';
+import { PLACES, makeBoard, fixedBoard } from './board.js';
+import { turn, best, total } from './game.js';
+
+export const SAVE_VERSION = 1;
+export const KNOW = 2; // この回数、箱に入れると「見抜いた」
+// 大猫が次にほしがる箱の重さ。届くと、次の場所と連れ猫の枠が1つ開く。最後の1つは、大猫が箱に入る
+export const GOALS = [
+  { w: 400 },
+  { w: 800, place: 1 },
+  { w: 1800, place: 2 },
+  { w: 5000, place: 3 },
+  { w: 10000, place: 4 },
+  { w: 20000, place: 5 },
+  { w: 50000, slot: true },
+  { w: 200000, end: true },
+];
+export const BOXES = 5;
+export const LIMIT = 60;
+
+export const newMeta = (seed = 1) => ({ v: SAVE_VERSION, seed, runs: 0, goal: 0, fails: 0, caught: {}, seen: {}, best: {}, team: [], run: null, kind: null, place: 0, opened: {}, endRun: 0 });
+export const known = (m, k) => (m.caught[k] ?? 0) >= KNOW;
+export const knownList = (m) => IDS.filter((k) => known(m, k));
+export const isOpen = (m, p) => p === 0 || GOALS.findIndex((g) => g.place === p) < m.goal;
+export const openPlaces = (m) => PLACES.map((_, i) => i).filter((i) => isOpen(m, i));
+export const slots = (m) => GOALS.slice(0, m.goal).filter((g) => g.place || g.slot).length;
+export const wildOf = (p) => IDS.filter((k) => CATS[k].place === p);
+export const nextGoal = (m) => GOALS[m.goal] ?? null;
+// 今ほしい重さ。同じ段で2便とどかないと、大猫はおなかがすいて、少し軽い箱でもよくなる（下は4割まで）
+export const PATIENT = 2;
+export const ask = (m) => { const g = GOALS[m.goal]; if (!g) return 0; const w = g.w * Math.max(0.4, 0.8 ** Math.max(0, (m.fails ?? 0) - PATIENT + 1)); if (w === g.w) return w; const u = 10 ** (Math.floor(Math.log10(w)) - 1); return Math.round(w / u) * u; };
+export const cleared = (m) => m.goal >= GOALS.length;
+
+// 始めの3回は、1つずつ増える決まった盤
+const FIRST = {
+  rows: ['.........', '..#...#..', '.........', '.........', '.#..#..#.', '.........'],
+  p: [4, 3], cats: [['masa', 1, 2, 1], ['masa', 6, 2, 3]], boxes: 4, limit: 60,
+};
+export function boardFor(m, place, team) {
+  const seed = m.seed * 131 + m.runs * 17 + place;
+  if (place === 0 && m.goal === 0) return { kind: 'first', run: fixedBoard(FIRST) };
+  if (place === 0 && !(m.opened.second)) return { kind: 'second', run: makeBoard({ place, seed: 21, wild: ['masa', 'mochi', 'mane'], team: [], boxes: BOXES, limit: LIMIT }) };
+  return { kind: 'free', run: makeBoard({ place, seed, wild: wildOf(place), team, boxes: BOXES, limit: LIMIT }) };
+}
+export const fitTeam = (m, place, team) => team.filter((k, i) => known(m, k) && CATS[k].place !== place && team.indexOf(k) === i).slice(0, slots(m));
+
+export function startRun(m, place, team = m.team) {
+  if (!isOpen(m, place)) return m;
+  const t = fitTeam(m, place, team);
+  const { kind, run } = boardFor(m, place, t);
+  const seen = { ...m.seen };
+  for (const c of run.cats) seen[c.k] = true;
+  return { ...m, run, kind, place, team: t, seen, runs: m.runs + 1, opened: { ...m.opened, [kind]: true, [`p${place}`]: true } };
+}
+
+// 1歩。{ m, learned: [この1歩で見抜いた猫] }
+export function step(m, dir, fresh = null) {
+  const run = turn(m.run, dir, fresh);
+  if (run === m.run) return { m, learned: [] };
+  const caught = { ...m.caught }, learned = [];
+  for (const e of run.ev.entered) { caught[e.k] = (caught[e.k] ?? 0) + 1; if (caught[e.k] === KNOW) learned.push(e.k); }
+  return { m: { ...m, run, caught }, learned };
+}
+
+// 1便の終わり（途中で切り上げてもよい）。{ m, res }
+export function finish(m) {
+  const b = best(m.run), old = m.best[m.place];
+  const g = GOALS[m.goal];
+  const up = !!(g && b && b.w >= ask(m));
+  // 1便で2段届いたら、2段とも進む
+  let goal = m.goal; const got = [];
+  if (up) got.push(GOALS[goal++]);
+  while (up && GOALS[goal] && b.w >= GOALS[goal].w) got.push(GOALS[goal++]);
+  const rec = b && b.w > (old?.w ?? 0);
+  const n = { ...m, run: null, kind: null, goal, fails: up ? 0 : m.fails + 1, best: rec ? { ...m.best, [m.place]: { w: b.w, cats: b.cats } } : m.best, endRun: !cleared(m) && goal >= GOALS.length ? m.runs : m.endRun };
+  return { m: n, res: { place: m.place, best: b, total: total(m.run), shipped: m.run.shipped, up, got, rec: !!rec, was: old?.w ?? 0, goal: g ?? null, ask: ask(m), end: got.some((x) => x.end) } };
+}

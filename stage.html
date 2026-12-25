@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body style="margin:0;overflow:hidden"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="module">
+import * as V from './src/gfx/view.js'; import { makeBoard } from './src/core/board.js'; import { IDS, CATS } from './src/core/cats.js'; import { turn } from './src/core/game.js';
+window.__ready=false; const q=new URLSearchParams(location.search); const place=Number(q.get('p')??0);
+let s=makeBoard({place,seed:Number(q.get('s')??3),wild:IDS.filter(k=>CATS[k].place===place),team:place?['mochi','mane']:[],boxes:5});
+await V.init(document.getElementById('c')); await V.need(s.cats.map(c=>c.k),place); V.setStage(s,()=>q.has('k'));
+if(q.get('box')){const list=q.get('box').split(','); s={...s,boxes:[{id:0,x:4,y:3,t:2,cats:list}]}; await V.need(list,place); V.addBox(s.boxes[0]);}
+window.V=V; window.go=(d,b)=>{const n=turn(s,d,b); if(n===s) return 'だめ'; const p=V.playTurn(s,n); s=n; window.st=s; return p;}; window.st=s;
+for(let i=0;i<30;i++) V.update(33); V.draw(); let l=performance.now(); const f=()=>{const t=performance.now(); V.update(t-l); l=t; V.draw(); requestAnimationFrame(f);}; f(); window.__ready=true;
+</script></body></html>

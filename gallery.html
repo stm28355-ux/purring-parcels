@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body style="margin:0;background:#e9d3ad"><script type="module">
+import { T, load } from './src/gfx/assets.js'; import { IDS, CATS } from './src/core/cats.js'; import { Cat, Kid } from './src/gfx/cat.js'; import { PROPS } from './src/gfx/props.js'; import { rimToon, inkMat } from './src/gfx/toon.js';
+window.__ready=false; const q=new URLSearchParams(location.search); const mode=q.get('m')??'cats';
+const r=new T.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); r.setClearColor('#f3dfba'); document.body.append(r.domElement); r.shadowMap.enabled=true;
+const s=new T.Scene(); s.add(new T.HemisphereLight('#fff6ea','#b9a0c8',1.7)); const d=new T.DirectionalLight('#fff3dc',2.4); d.position.set(-3,6,5); s.add(d);
+const cam=new T.OrthographicCamera(-innerWidth/innerHeight*2.6,innerWidth/innerHeight*2.6,2.6,-2.6,0.1,50); const el=Number(q.get('el')??32)*Math.PI/180; cam.position.set(0,Math.sin(el)*12,Math.cos(el)*12); cam.lookAt(0,0,0);
+const t0=performance.now(); await Promise.all([...IDS.map(k=>load('cat',k)),load('kid','kid'),...Object.keys(PROPS).map(k=>load('prop',k))]); console.log('作る時間',Math.round(performance.now()-t0));
+const all=[]; const put=(o,i,n)=>{const c=i%n,row=Math.floor(i/n); const k=Math.cos(el); o.position.set((c-(n-1)/2)*1.12,(1.1-row*1.28)*0+ (0.95-row*1.32)/k*1,0); s.add(o);};
+if(mode==='cats') IDS.forEach((k,i)=>{const c=new Cat(k,{known:i%2===0,place:CATS[k].place}); put(c.g,i,8); c.g.rotation.y=Number(q.get('r')??0.6); c.pose=q.get('p')??'stand'; c.ex=Number(q.get('e')??0); c.rest=c.ex; c.blink=99; all.push(c);});
+else { const ink=inkMat(0.013); Object.keys(PROPS).forEach((k,i)=>{const g=new T.Group(); const geo=(window.__g??={}); load('prop',k).then(G=>{g.add(new T.Mesh(G,rimToon()),new T.Mesh(G,ink));}); g.rotation.y=0.35; put(g,i,8);}); for(let i=0;i<4;i++){const k=new Kid(); put(k.g,17+i,8); k.g.rotation.y=[0.5,0,3.6,-0.6][i]; k.pose=['stand','cheer','walk','wait'][i]; k.phase=1.2; k.blink=99; k.ex=[0,2,0,4][i]; k.hold=i?99:0; all.push(k);} }
+for(let i=0;i<60;i++) all.forEach(c=>c.update(0.016)); await new Promise(r=>setTimeout(r,80)); r.render(s,cam); window.__ready=true;
+</script></body></html>
