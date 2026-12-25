@@ -5,9 +5,10 @@ import { launch, attach, sleep } from './cdp.mjs';
 import { serve } from './serve.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+const P2 = process.argv.includes('2') ? 4 : 0;
 
-const server = await serve(5392);
-const conn = await launch({ headless: true, port: 9392, userDataDir: join(tmpdir(), `pc-${Date.now()}`) });
+const server = await serve(5392 + P2);
+const conn = await launch({ headless: true, port: 9392 + P2, userDataDir: join(tmpdir(), `pc-${P2}-${Date.now()}`) });
 const errors = [];
 const bad = [];
 const ok = (name, v) => { console.log(`${v ? '○' : '×'} ${name}`); if (!v) bad.push(name); };
@@ -20,7 +21,7 @@ try {
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value).join(' '));
   });
   const open = async (q) => {
-    await p.send('Page.navigate', { url: `http://localhost:5392/${q}` });
+    await p.send('Page.navigate', { url: `http://localhost:${5392 + P2}/${q}` });
     await sleep(100);
     for (let i = 0; i < 50 && !(await p.evaluate('window.__ready === true').catch(() => false)); i++) await sleep(100);
   };
@@ -32,6 +33,8 @@ try {
   const at = async (expr) => { const [x, y] = await p.evaluate(expr); for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); await sleep(120); };
   const until = async (expr, ms = 9000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(expr).catch(() => false)) return true; await sleep(60); } return false; };
   const scr = () => p.evaluate('document.body.dataset.screen'); const run = (e) => p.evaluate('__g.m.run?.' + e); const idle = () => until('!__g.V.busy()');
+  const PART = process.argv.find((a) => /^[12]$/.test(a)); // 1＝始まりから町まで、2＝連れ猫から終わりまで（なければ全部）
+  if (PART !== '2') {
   // 1. 題名のテープを押す → 最初の便 → 猫が次に来るマスへ箱 → 2匹入れて、はかりへ
   await open('?test'); ok('題名から始まる', (await scr()) === 'title'); await click('.bigtape'); ok('最初の便が開く', await until('document.body.dataset.screen === "run" && document.getElementById("title").hidden'));
   await key('ArrowLeft'); await idle(); ok('矢印で1歩', (await run('turns')) === 1); ok('猫も1歩', await p.evaluate('__g.m.run.cats[0].m === 1'));
@@ -45,11 +48,13 @@ try {
   // 3. 町：閉じた箱は押しても変わらない・帖・遊び方・設定の閉じる道
   await click('#town .lot.shut'); ok('閉じた箱は選べない', await p.evaluate('document.querySelector("#town .lot.sel .pname").textContent === "うらろじ"')); await click('#town [data-act=book]'); ok('猫の帖が開く', await p.evaluate('!document.getElementById("book").hidden')); await key('Escape'); ok('Esc で帖を閉じる', await p.evaluate('document.getElementById("book").hidden')); await click('#town [data-act=book]'); await click('#book [data-act="see:mochi"]'); await click('#book [data-act=closebook]'); ok('とじるで帖を閉じる', await p.evaluate('document.getElementById("book").hidden'));
   await click('#town [data-act=help]'); ok('遊び方が開く', await has('.dlg')); await p.evaluate('document.querySelector(".dlg-back").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))'); ok('窓の外で閉じる', !(await has('.dlg'))); await click('#town [data-act=help]'); await click('.dlg [data-act=close]'); ok('×で閉じる', !(await has('.dlg'))); await click('#town [data-act=settings]'); await key('Escape'); ok('Esc で閉じる', !(await has('.dlg')));
+  }
+  if (PART !== '1') {
   // 4. 連れ猫：付ける・はずす・連れて出発
-  await open('?test=town'); await until('!!document.querySelector("#town .go")'); await click('#town [data-act="drop:mane"]'); ok('連れ猫をはずす', await p.evaluate('__g.m.team.length === 0')); await click('#town [data-act="take:ama"]'); ok('連れ猫を付ける', await p.evaluate('__g.m.team[0] === "ama"')); await click('#town [data-act="take:mochi"]'); ok('枠より多くは付かない', await p.evaluate('__g.m.team.length === 1')); await click('#town .go'); ok('連れて出発', (await until('document.body.dataset.screen === "run"')) && (await run('cats.some((c) => c.team && c.k === "ama")')));
+  await open('?test=town'); await until('!!document.querySelector("#town .go")'); await click('#town [data-act="drop:mane"]'); ok('連れ猫をはずす', await p.evaluate('__g.m.team.length === 0')); await click('#town [data-act="take:ama"]'); ok('連れ猫を付ける', await p.evaluate('__g.m.team[0] === "ama"')); await click('#town [data-act="take:mochi"]'); await click('#town [data-act="take:mane"]'); ok('枠より多くは付かない', await p.evaluate('__g.m.team.length === __g.M.slots(__g.m) && !__g.m.team.includes("mane")')); await click('#town .go'); ok('連れて出発', (await until('document.body.dataset.screen === "run"')) && (await run('cats.some((c) => c.team && c.k === "ama")')));
   ok('連れ猫は行き先が見える', await p.evaluate('(() => { const b = document.querySelector("#run .pad .d0"); b.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })); return __g.Run.ui.preview === 0; })()'));
   // 5. 終わり・消す
-  await open('?test=ending'); ok('終わりの絵', await until('!!document.querySelector(".fin img")')); await click('.fin .btn'); ok('終わりの後も続く', await until('document.body.dataset.screen === "town"')); await click('#town [data-act=settings]'); await click('[data-act=reset]'); ok('消すボタンは1回では効かない', await p.evaluate('__g.m.runs > 0')); await click('[data-act=reset]'); ok('2回目で消えて、最初の便', await until('__g.m.goal === 0 && document.body.dataset.screen === "run"')); void c0;
+  await open('?test=ending'); ok('終わりの絵', await until('!!document.querySelector(".fin img")')); await click('.fin .btn'); ok('終わりの後も続く', await until('document.body.dataset.screen === "town"')); await click('#town [data-act=settings]'); await click('[data-act=reset]'); ok('消すボタンは1回では効かない', await p.evaluate('__g.m.runs > 0')); await click('[data-act=reset]'); ok('2回目で消えて、最初の便', await until('__g.m.goal === 0 && document.body.dataset.screen === "run"')); }
   ok(`エラー 0（${errors.length}）`, !errors.length);
   if (errors.length) console.log(errors.join('\n'));
 } finally { await conn.close(); server.close(); }
