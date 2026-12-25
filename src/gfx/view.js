@@ -17,7 +17,7 @@ const PROP_INK = inkMat(0.014);
 
 export async function init(canvas, { low = false } = {}) {
   V.low = low; R = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(Math.min(low ? 1 : 2, devicePixelRatio || 1));
-  scene = new T.Scene(); scene.background = new T.Color('#93b4c8'); cam = new T.PerspectiveCamera(24, 1, 1, 120);
+  scene = new T.Scene(); scene.background = new T.Color('#b4e2c9'); cam = new T.PerspectiveCamera(24, 1, 1, 120);
   V.hemi = new T.HemisphereLight('#fff8ee', '#b3a0cc', 1.75); scene.add(V.hemi); sun = new T.DirectionalLight('#fff1d6', 2.5); sun.position.set(-5, 11, 6.5); sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; scene.add(sun, sun.target);
   stage = new T.Group(); actors = new T.Group(); scene.add(stage, actors);
   await Promise.all([load('kid', 'kid'), load('nushi', 'head'), load('nushi', 'paw')]);
@@ -27,8 +27,8 @@ export const need = (list, place) => Promise.all([...list.map((k) => load('cat',
 
 // ---- 部屋と大猫 ----
 function makeRoom() {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); const col = ['#8fb0c6', '#9bbacd', '#86a8c0'];
-  for (let i = 0; i < 8; i++) { let x = -((i * 397) % 512); for (let k = 0; x < 1024; k++) { g.fillStyle = col[(i * 2 + k) % 3]; g.fillRect(x, i * 128, 512, 128); g.strokeStyle = 'rgba(60,95,125,.16)'; g.lineWidth = 3; for (let q = 1; q < 5; q++) { const y = i * 128 + q * 25; g.beginPath(); g.moveTo(x + 8, y); g.bezierCurveTo(x + 170, y + 9 * Math.sin(i + q), x + 340, y - 9 * Math.cos(q * 2 + k), x + 504, y); g.stroke(); } g.fillStyle = 'rgba(50,80,110,.45)'; g.fillRect(x, i * 128, 5, 128); x += 512; } g.fillStyle = 'rgba(50,80,110,.45)'; g.fillRect(0, i * 128, 1024, 6); }
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); const col = ['#b4e2c9', '#c0e9d3', '#a9d9bf'];
+  for (let i = 0; i < 8; i++) { let x = -((i * 397) % 512); for (let k = 0; x < 1024; k++) { g.fillStyle = col[(i * 2 + k) % 3]; g.fillRect(x, i * 128, 512, 128); g.strokeStyle = 'rgba(40,100,80,.13)'; g.lineWidth = 3; for (let q = 1; q < 5; q++) { const y = i * 128 + q * 25; g.beginPath(); g.moveTo(x + 8, y); g.bezierCurveTo(x + 170, y + 9 * Math.sin(i + q), x + 340, y - 9 * Math.cos(q * 2 + k), x + 504, y); g.stroke(); } g.fillStyle = 'rgba(40,95,80,.38)'; g.fillRect(x, i * 128, 5, 128); x += 512; } g.fillStyle = 'rgba(40,95,80,.38)'; g.fillRect(0, i * 128, 1024, 6); }
   const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(8, 8); const f = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshToonMaterial({ map: t })); f.rotation.x = -Math.PI / 2; f.position.y = -0.12; f.receiveShadow = true; scene.add(f);
 }
 function makeNushi() {
@@ -59,8 +59,15 @@ export function setStage(st, fnKnown) {
   put(cw + TH * 2, 0.36, TH, 0, 0.08, fz + TH / 2, [e, e, e, e, kr(cw, 0.36, { seed: 12, base: '#c9954f' }), kd]);
   // 切り抜きの家
   V.sway = []; SET[st.place].back.forEach(([n, u, dz, k], i) => { const c = cutout(n, i + st.place), [pw, ph] = CUT[n]; const w = (pw / 150) * k * (cw / 12.2), h = (ph / 150) * k * (cw / 12.2); const t = tex(c); const x = u * (cw / 2 - w * 0.42), z = bz + 0.24 + dz * 2.2; for (const [off, col] of [[-0.07, '#b98650'], [-0.035, '#cf9f66'], [0, null]]) { const o = own(new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({ map: t, alphaTest: 0.5, side: T.DoubleSide }))); if (col) o.material.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = vec3(${new T.Color(col).toArray().map((v) => v.toFixed(3)).join(',')});`); }; if (col) o.material.customProgramCacheKey = () => col; o.position.set(x + off * 0.5, h / 2 - 0.02, z + off); o.castShadow = !col; o.receiveShadow = true; } });
-  // 糸でつった雲
-  for (let i = 0; i < 4; i++) { const t = tex(cutout('cloud')); const o = own(new T.Mesh(new T.PlaneGeometry(1.5 - i * 0.12, 0.8 - i * 0.06), new T.MeshBasicMaterial({ map: t, alphaTest: 0.5, color: st.place === 5 ? '#ffd9c4' : '#ffffff' }))); o.position.set((i - 1.5) * cw * 0.27 + 0.4, 2.02 + (i % 2) * 0.3, bz + 0.5 + (i % 2) * 0.35); V.sway.push(o); const l = own(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 3, 4), new T.MeshBasicMaterial({ color: '#c9a274' }))); l.position.set(0, 1.8, -0.01); o.add(l); }
+  // 糸でつった雲。糸は段ボールの奥のふちにテープで留める（天井からつると、のぞく大猫の目に糸がかぶる）
+  for (let i = 0; i < 4; i++) {
+    const hang = new T.Group(); hang.position.set((i - 1.5) * cw * 0.27 + (i === 2 ? 1.2 : 0.4), HB - 0.1, bz); // 3つ目は、大猫の目の下をよける
+    stage.add(hang); V.sway.push(hang);
+    const to = new T.Vector3(0, 2.02 + (i % 2) * 0.3 - (HB - 0.1), 0.5 + (i % 2) * 0.35), put2 = (o) => { o.userData.own = true; hang.add(o); return o; };
+    const o = put2(new T.Mesh(new T.PlaneGeometry(1.5 - i * 0.12, 0.8 - i * 0.06), new T.MeshBasicMaterial({ map: tex(cutout('cloud')), alphaTest: 0.5, color: st.place === 5 ? '#ffd9c4' : '#ffffff' }))); o.position.copy(to);
+    const line = put2(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, to.length(), 5), new T.MeshBasicMaterial({ color: '#b98a5c' }))); line.position.copy(to).multiplyScalar(0.5); line.position.z -= 0.012; line.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), to.clone().normalize());
+    const tape = put2(new T.Mesh(new T.BoxGeometry(0.2, 0.05, TH + 0.05), new T.MeshToonMaterial({ color: '#fff3d6' }))); tape.position.set(0, 0.005, -TH / 2);
+  }
   // 置き物
   const P = SET[st.place].props; for (let y = 0; y < st.H; y++) for (let x = 0; x < st.W; x++) { const c = st.cells[y][x]; const n = c === '#' ? P[(x * 7 + y * 13 + st.seed) % P.length] : c === 'A' ? 'pipe' : null; if (!n) continue; const o = new T.Group(); const a = new T.Mesh(got('prop', n), rimToon()); a.castShadow = a.receiveShadow = true; o.add(a, new T.Mesh(got('prop', n), PROP_INK)); const [X, Z] = at(x, y); o.position.set(X, 0, Z); o.scale.setScalar(n === 'pipe' ? 1.06 : 1.12); o.rotation.y = n === 'pipe' ? (x < st.W / 2 ? 0.7 : -0.7) : n === 'wall' ? 0 : ((x * 5 + y * 3) % 5 - 2) * 0.12; stage.add(o); }
   // ベルト
