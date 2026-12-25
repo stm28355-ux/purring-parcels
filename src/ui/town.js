@@ -1,4 +1,5 @@
 // 行き先えらび：大きな箱に、6つの町の小箱が詰まっている。右の送り状に、いる猫・連れ猫・出発。
+import { load } from '../gfx/assets.js';
 import * as M from '../core/meta.js';
 import { PLACES } from '../core/board.js';
 import { CATS, IDS } from '../core/cats.js';
@@ -10,7 +11,7 @@ const $ = document.getElementById('town');
 let place = 0, tip = null;
 export const face = (k, o = {}) => `<span class="face" data-cat="${k}" data-kn="${o.kn === false ? 0 : 1}" data-dark="${o.dark ? 1 : 0}"></span>`;
 // 顔写真を後から入れる（無ければ描いて、覚えておく）
-export async function fillFaces(root) { for (const el of root.querySelectorAll('.face[data-cat]')) { if (el.firstChild) continue; const u = await portrait(el.dataset.cat, { size: 180, pose: el.dataset.pose ?? 'face', known: el.dataset.kn !== '0', dark: el.dataset.dark === '1' }); if (el.isConnected && !el.firstChild) { const i = new Image(); i.src = u; i.alt = ''; i.draggable = false; el.append(i); } } }
+export async function fillFaces(root) { root.querySelectorAll('.face[data-cat]').forEach((el) => { load('cat', el.dataset.cat); }); for (const el of [...root.querySelectorAll('.face[data-cat]')].sort((a, b) => !!b.closest('.big') - !!a.closest('.big'))) { if (el.firstChild) continue; const u = await portrait(el.dataset.cat, { size: 180, pose: el.dataset.pose ?? 'face', known: el.dataset.kn !== '0', dark: el.dataset.dark === '1' }); if (el.isConnected && !el.firstChild) { const i = new Image(); i.src = u; i.alt = ''; i.draggable = false; el.append(i); } } }
 const marks = (m, k) => `<span class="marks">${[0, 1].map((i) => `<i class="${(m.caught[k] ?? 0) > i ? 'on' : ''}">${pawIcon(12)}</i>`).join('')}</span>`;
 
 export function drawTown(m, { nushi, onChange }) {

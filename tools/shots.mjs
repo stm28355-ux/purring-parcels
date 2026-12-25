@@ -1,4 +1,4 @@
-// 本物の大きさの画面写真と、はみ出しの測り（手順34）。?test=場面 を全部、4つの大きさで撮る。
+// 本物の大きさの画面写真と、はみ出しの測り（手順34）。?test=場面 を全部、5つの大きさで撮る。
 // node tools/shots.mjs <出力フォルダ（scratchpad に）> [--browser chrome|edge] [--only 場面,場面]
 // 幅 375 は、ブラウザの画面の大きさの差し替え（スマホ扱い）で撮る。写真は PNG、測りは画面に出す。
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -13,8 +13,9 @@ const out = args[0] && !args[0].startsWith('--') ? args[0] : join(tmpdir(), `sho
 const browser = arg('--browser', 'chrome');
 const only = arg('--only', null)?.split(',');
 // 1366×657 は、1366×768 のノートPCでブラウザの枠を引いた中身（Rucksack Relay で、768 では収まり 657 で切れた）
-const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [375, 812, true]];
-const PORT = 5390;
+// 大きさを分けて同時に回す時は --size 1366x657 --port 5391（ポートは違う番号に）
+const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [812, 375, true], [375, 812, true]].filter(([w, h]) => !arg('--size', null) || arg('--size').split(',').includes(`${w}x${h}`));
+const PORT = +arg('--port', 5390);
 const base = `http://localhost:${PORT}`;
 mkdirSync(out, { recursive: true });
 
@@ -59,8 +60,8 @@ async function open(p, url) {
 const DLG = `(() => { const d = document.querySelector('[role=dialog]'); return d ? [d.getAttribute('aria-label') ?? '', Math.round(d.getBoundingClientRect().width), Math.round(d.getBoundingClientRect().height)] : null; })()`; // 開いている窓の名前と大きさ
 const dlg = new Map(); // 大きさ｜窓 → 場面ごとの幅と高さ。同じ窓が中身（タブ）で大きさを変えていないかを見る（手順27）
 const server = await serve(PORT);
-const prof = join(tmpdir(), `shots-prof-${Date.now()}`);
-const conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
+const prof = join(tmpdir(), `shots-prof-${PORT}-${Date.now()}`);
+const conn = await launch({ browser, headless: true, port: PORT + 4000, userDataDir: prof });
 try {
   const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
   const p = await attach(conn, targetId);
@@ -73,7 +74,7 @@ try {
     for (const sc of scenes) {
       await p.evaluate('localStorage.clear()');
       await open(p, `${base}/?test=${sc.name}`);
-      await sleep(300);
+      await sleep(sc.name === 'ending' || sc.name === 'book' ? 1800 : 700);
       const { data } = await p.send('Page.captureScreenshot', { format: 'png' });
       writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
       { const q = await p.evaluate(DLG); if (q) { const k = `${w}x${h} 「${q[0]}」`; dlg.set(k, [...(dlg.get(k) ?? []), [sc.name, q[1], q[2]]]); } }

@@ -31,7 +31,7 @@
 | `node tools/bot.mjs --effects` ／ `--mono 記録.json` | 書いてある得の比／単調さの記録 |
 | `npm run check` | 本物の押し方で、始まりから終わりまで通す |
 | `npm run monkey` | でたらめに押して、こわれないか |
-| `npm run shots -- <フォルダ>` | 全部の場面を4つの大きさで撮り、はみ出しを測る |
+| `npm run shots -- <フォルダ>` | 全部の場面を5つの大きさで撮り、はみ出しを測る |
 | `npm run sound` | 音ごとの大きさ |
 | `node tools/seq.mjs` ／ `pic.mjs` ／ `sheet.mjs` | 操作を送りながら撮る／1枚撮る／並べる |
 
