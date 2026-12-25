@@ -15,7 +15,7 @@ export const GOALS = [
   { w: 20000, place: 4, slots: 5 },
   { w: 50000, place: 5, slots: 6 },
   { w: 120000, slots: 7 },
-  { w: 400000, slots: 7, end: true },
+  { w: 300000, slots: 7, end: true },
 ];
 export const BOXES = 5;
 export const LIMIT = 60;
